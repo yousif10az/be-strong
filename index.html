@@ -775,7 +775,7 @@ async function gemini({system, contents, onText, signal, json, search}){
 function errText(e){
   if (e instanceof ApiError) {
     if (e.status === 429) return 'تجاوزت الحد المجاني المؤقت (عدد الطلبات في الدقيقة أو اليوم). انتظر دقيقة ثم حاول، أو اختر نموذج flash/flash-lite من الإعدادات.';
-    if (e.status === 400 && /api key/i.test(e.message)) return 'مفتاح API غير صحيح. تأكد منه في الإعدادات.';
+    if (e.status === 400 && /api key/i.test(e.message)) return 'Google رفضت المفتاح. افتح ⚙️ الإعدادات، امسح المفتاح، والصقه من جديد كاملاً (يبدأ بـ AIza). أو أنشئ مفتاحاً جديداً من aistudio.google.com/apikey';
     if (e.status === 403) return 'المفتاح لا يملك صلاحية: ' + e.message;
     if (e.status === 404) return 'النموذج غير موجود. اضغط 🔄 تحديث في الإعدادات واختر نموذجاً آخر.';
     if (e.status >= 500) return 'خوادم Google مشغولة الآن (' + e.status + '). حاول بعد قليل.';
@@ -815,7 +815,7 @@ $('#btnSettings').onclick = () => {
 $('#setTemp').oninput = e => $('#tempVal').textContent = e.target.value;
 $('#btnShowKey').onclick = () => { const k = $('#setKey'); k.type = k.type === 'password' ? 'text' : 'password'; };
 function readSettingsForm(){
-  S.apiKey = $('#setKey').value.trim(); S.model = $('#setModel').value; S.length = $('#setLength').value; S.person = $('#setPerson').value;
+  S.apiKey = $('#setKey').value.replace(/[\s"'`]/g, ''); $('#setKey').value = S.apiKey; S.model = $('#setModel').value; S.length = $('#setLength').value; S.person = $('#setPerson').value;
   S.temp = parseFloat($('#setTemp').value); S.ctx = Math.max(6, Math.min(200, parseInt($('#setCtx').value) || 40));
   S.font = $('#setFont').value; S.search = $('#setSearch').checked;
 }
@@ -832,7 +832,9 @@ $('#btnTestKey').onclick = async () => {
   b.disabled = false; b.textContent = '🧪 تجربة المفتاح';
 };
 $('#btnSaveSettings').onclick = async () => {
-  const hadKey = !!S.apiKey; readSettingsForm(); saveSettings(); settingsDlg.close(); toast('تم الحفظ');
+  const hadKey = !!S.apiKey; readSettingsForm();
+  if (S.apiKey && !/^AIza[\w-]{30,}$/.test(S.apiKey) && !confirm('هذا لا يبدو مفتاح Gemini صحيحاً. المفتاح الصحيح يبدأ بـ AIza وطوله حوالي 39 حرفاً.\n\nهل تريد حفظه رغم ذلك؟')) return;
+  saveSettings(); settingsDlg.close(); toast('تم الحفظ');
   if (S.apiKey && !hadKey && !(S.models||[]).length) { try { S.models = await listModels(); S.model = S.models.includes(S.model) ? S.model : bestModel(S.models); saveSettings(); } catch(e){} }
 };
 
