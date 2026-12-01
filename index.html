@@ -651,6 +651,7 @@ async function generate(extraUser){
   const stickToBottom = () => { const s = $('#chatScroll'); return s.scrollHeight - s.scrollTop - s.clientHeight < 120; };
   try {
     const res = await gemini({ system:systemPrompt(), contents:buildContents(extraUser), search:searchOn(), signal:busy.signal,
+      onStatus: t => { el.innerHTML = '<p style="font-family:Cairo;font-size:14px;color:var(--muted)">' + esc(t) + '</p>'; },
       onText: t => { const stick = stickToBottom(); el.innerHTML = md(t); if (stick) scrollBottom(); } });
     el.remove();
     if (res.text.trim()) await addMsg('AI', res.text.trim(), res.sources.length ? {sources:res.sources} : {});
@@ -730,19 +731,32 @@ $('#btnSummarize').onclick = async () => {
 const SAFETY = ['HARM_CATEGORY_HARASSMENT','HARM_CATEGORY_HATE_SPEECH','HARM_CATEGORY_DANGEROUS_CONTENT']
   .map(category => ({category, threshold:'BLOCK_ONLY_HIGH'}));
 class ApiError extends Error { constructor(msg, status){ super(msg); this.status = status; } }
-async function gemini({system, contents, onText, signal, json, search}){
+const sleep = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(res, ms);
+  if (signal) signal.addEventListener('abort', () => { clearTimeout(t); rej(new DOMException('aborted', 'AbortError')); }, {once:true}); });
+async function gemini({system, contents, onText, signal, json, search, onStatus}){
   const body = { contents, safetySettings:SAFETY, generationConfig:{ temperature: json ? 0.9 : S.temp } };
   if (system) body.systemInstruction = {parts:[{text:system}]};
   if (json) body.generationConfig.responseMimeType = 'application/json';
   if (search && !json) body.tools = [{google_search:{}}];
-  const model = (S.model || DEFAULTS.model).replace(/^models\//, '');
+  const main = (S.model || DEFAULTS.model).replace(/^models\//, '');
+  // Google's free servers are often busy (503) or rate-limited (429): retry with waits, then fall back to lighter models.
+  const plan = [[main,0],[main,3000],[main,8000],['gemini-flash-latest',2000],['gemini-flash-lite-latest',2000],[main,20000]]
+    .filter((x, i, a) => i < 3 || x[0] !== main || i === a.length - 1);
   const stream = !!onText;
-  const url = `${API}/models/${encodeURIComponent(model)}:${stream ? 'streamGenerateContent?alt=sse&' : 'generateContent?'}key=${encodeURIComponent(S.apiKey)}`;
-  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body), signal});
-  if (!r.ok) {
+  let r, lastErr;
+  for (let i = 0; i < plan.length; i++) {
+    const [model, wait] = plan[i];
+    if (wait) { if (onStatus) onStatus(`⏳ خوادم Google مشغولة، أعيد المحاولة تلقائياً (${i}/${plan.length - 1})...`); await sleep(wait, signal); }
+    const url = `${API}/models/${encodeURIComponent(model)}:${stream ? 'streamGenerateContent?alt=sse&' : 'generateContent?'}key=${encodeURIComponent(S.apiKey)}`;
+    r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body), signal});
+    if (r.ok) break;
     let msg = ''; try { msg = (await r.json()).error.message; } catch(e){}
-    throw new ApiError(msg || ('HTTP ' + r.status), r.status);
+    lastErr = new ApiError(msg || ('HTTP ' + r.status), r.status);
+    const retryable = r.status >= 500 || r.status === 429 || (r.status === 404 && model !== main);
+    if (!retryable) throw lastErr;
+    if (r.status === 429 && /per day|daily|PerDay/i.test(msg) && model === main && i < 3) i = 2; // daily quota: jump straight to other models
   }
+  if (!r.ok) throw lastErr;
   let text = '', sources = [], finish = '', block = '';
   const take = d => {
     if (d.promptFeedback && d.promptFeedback.blockReason) block = d.promptFeedback.blockReason;
@@ -778,7 +792,7 @@ function errText(e){
     if (e.status === 400 && /api key/i.test(e.message)) return 'Google رفضت المفتاح. افتح ⚙️ الإعدادات، امسح المفتاح، والصقه من جديد كاملاً (يبدأ بـ AIza). أو أنشئ مفتاحاً جديداً من aistudio.google.com/apikey';
     if (e.status === 403) return 'المفتاح لا يملك صلاحية: ' + e.message;
     if (e.status === 404) return 'النموذج غير موجود. اضغط 🔄 تحديث في الإعدادات واختر نموذجاً آخر.';
-    if (e.status >= 500) return 'خوادم Google مشغولة الآن (' + e.status + '). حاول بعد قليل.';
+    if (e.status >= 500) return 'خوادم Google المجانية مشغولة جداً الآن (' + e.status + '). جرّبت عدة مرات بدون فائدة. انتظر دقيقة ثم اضغط «حاول مجدداً».';
     return e.message;
   }
   if (!navigator.onLine) return 'لا يوجد اتصال بالإنترنت.';
@@ -918,6 +932,18 @@ $('#tplSelect').onchange = e => {
   syncTypeFields(); toast('تم ملء القالب. أضف وصف بطلك ثم احفظ');
 };
 applySettings(); loadHome();
+(async () => {
+  const m = location.pathname.match(/^\/yousif10az\/be-strong\/([0-9a-f]{40})\//);
+  if (!m || !/githack\.com$/.test(location.hostname)) return;
+  try {
+    const r = await fetch('https://api.github.com/repos/yousif10az/be-strong/commits/claude%2Fai-character-program-sqmfre', {headers:{Accept:'application/vnd.github.sha'}});
+    const sha = (await r.text()).trim();
+    if (r.ok && /^[0-9a-f]{40}$/.test(sha) && sha !== m[1] && !busy && $('#chat').classList.contains('hidden')) {
+      toast('⬆️ يوجد تحديث جديد للتطبيق، جارٍ التحديث...');
+      setTimeout(() => location.replace(location.pathname.replace(m[1], sha)), 1200);
+    }
+  } catch(e) {}
+})();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 </script>
