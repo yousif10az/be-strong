@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0f1115">
+<title>عوالمي</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1115; --panel:#171a21; --panel2:#1f232c; --line:#2a2f3a;
+  --text:#e8eaf0; --muted:#9aa2b1; --accent:#f2a93b; --accent2:#7c5cff;
+  --user:#2b2450; --ai:#171a21; --danger:#ff5c6c; --ok:#3ecf8e;
+  --story-size:17px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Cairo,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+section.screen{position:fixed;inset:0;display:flex;flex-direction:column}
+header.bar{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
+header.bar h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{background:transparent;border:0;width:40px;height:40px;border-radius:10px;font-size:20px;display:grid;place-items:center}
+.icon-btn:active{background:var(--panel2)}
+.btn{background:var(--panel2);border:1px solid var(--line);padding:10px 14px;border-radius:12px}
+.btn.primary{background:var(--accent);color:#1a1200;border-color:var(--accent);font-weight:700}
+.btn.purple{background:var(--accent2);border-color:var(--accent2);color:#fff;font-weight:700}
+.btn.danger{color:var(--danger);border-color:#5a2a31}
+.btn:disabled{opacity:.5}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+/* home */
+#worldList{padding:14px;display:grid;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:flex-start}
+.card .ava{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;flex:none;background:linear-gradient(135deg,var(--accent2),var(--accent))}
+.card .info{flex:1;min-width:0}
+.card h3{margin:0 0 4px;font-size:17px}
+.card p{margin:0;color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .meta{font-size:12px;color:var(--muted);margin-top:6px}
+.home-actions{display:flex;gap:10px;padding:14px;padding-bottom:max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel)}
+.home-actions .btn{flex:1}
+.empty{color:var(--muted);text-align:center;padding:40px 20px;line-height:1.9}
+.banner{margin:14px 14px 0;padding:12px 14px;border-radius:12px;background:#2a2110;border:1px solid #5a4416;font-size:14px;line-height:1.8}
+/* chat */
+#messages{padding:12px 12px 20px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:92%;padding:12px 14px;border-radius:16px;line-height:1.95;font-family:"Noto Naskh Arabic",Cairo,serif;font-size:var(--story-size);word-wrap:break-word;position:relative}
+.msg.ai{background:var(--ai);border:1px solid var(--line);align-self:flex-start;border-top-right-radius:4px}
+.msg.user{background:var(--user);align-self:flex-end;border-top-left-radius:4px}
+.msg p{margin:0 0 .7em}.msg p:last-child{margin-bottom:0}
+.msg i{color:#cfd5e2}
+.msg img{max-width:100%;border-radius:10px;margin-top:8px;display:block}
+.msg .tools{display:flex;gap:4px;margin-top:6px;opacity:.7;font-family:Cairo}
+.msg .tools button{background:transparent;border:0;font-size:13px;padding:2px 6px;color:var(--muted);border-radius:6px}
+.msg .tools button:active{background:var(--panel2)}
+.msg .sources{font-family:Cairo;font-size:12px;margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+.msg .sources a{color:var(--accent);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg.err{background:#2c1418;border:1px solid #5a2a31;font-family:Cairo;font-size:14px}
+.cursor::after{content:"▍";animation:blink 1s infinite;color:var(--accent)}
+@keyframes blink{50%{opacity:0}}
+.older{align-self:center}
+.composer{display:flex;gap:8px;padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);align-items:flex-end}
+.composer textarea{flex:1;resize:none;max-height:160px;min-height:44px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;outline:none;line-height:1.6}
+.send{width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:#1a1200;font-size:20px;flex:none}
+.send.stop{background:var(--danger);color:#fff}
+.hint{font-size:12px;color:var(--muted);text-align:center;padding:4px 10px 0}
+/* dialogs */
+dialog{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:18px;padding:0;width:min(560px,94vw);max-height:90vh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog form,dialog .body{padding:16px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;max-height:calc(90vh - 70px)}
+dialog h2{margin:0;font-size:18px}
+dialog .foot{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);justify-content:flex-start;flex-wrap:wrap}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
+label.f small{font-size:12px}
+input[type=text],input[type=password],input[type=number],select,textarea.f{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;outline:none;color:var(--text);width:100%}
+textarea.f{min-height:80px;resize:vertical;line-height:1.7}
+.row{display:flex;gap:8px;align-items:center}
+.row > *{flex:1}
+.check{display:flex;gap:10px;align-items:center;font-size:15px}
+.check input{width:20px;height:20px}
+a{color:var(--accent)}
+.note{font-size:13px;color:var(--muted);line-height:1.8}
+.menu{position:absolute;top:56px;left:8px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow:hidden;z-index:5;min-width:200px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.menu button{display:block;width:100%;text-align:right;background:transparent;border:0;padding:12px 16px}
+.menu button:active{background:var(--line)}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+
+<!-- ===== Home ===== -->
+<section id="home" class="screen">
+  <header class="bar">
+    <h1>🌌 عوالمي</h1>
+    <button class="icon-btn" id="btnImport" title="استيراد">📥</button>
+    <button class="icon-btn" id="btnSettings" title="الإعدادات">⚙️</button>
+  </header>
+  <div class="scroll">
+    <div id="keyBanner" class="banner hidden">
+      لكي يعمل الذكاء الاصطناعي تحتاج <b>مفتاح Gemini مجاني</b>.
+      افتح <b>⚙️ الإعدادات</b> واتبع الخطوات (دقيقة واحدة).
+    </div>
+    <div id="worldList"></div>
+  </div>
+  <div class="home-actions">
+    <button class="btn primary" id="btnNewWorld">✨ عالم جديد</button>
+  </div>
+</section>
+
+<!-- ===== Chat ===== -->
+<section id="chat" class="screen hidden">
+  <header class="bar">
+    <button class="icon-btn" id="btnBack">➡️</button>
+    <h1 id="chatTitle"></h1>
+    <button class="icon-btn" id="btnMemory" title="ذاكرة العالم">🧠</button>
+    <button class="icon-btn" id="btnChatMenu">⋮</button>
+  </header>
+  <div class="menu hidden" id="chatMenu">
+    <button data-act="edit">✏️ تعديل العالم</button>
+    <button data-act="search">🌐 البحث في الإنترنت: <span id="searchState"></span></button>
+    <button data-act="export">📤 تصدير هذا العالم</button>
+    <button data-act="clear">🧹 مسح المحادثة</button>
+    <button data-act="delete">🗑️ حذف العالم</button>
+  </div>
+  <div class="scroll" id="chatScroll"><div id="messages"></div></div>
+  <div class="composer">
+    <textarea id="input" rows="1" placeholder="ماذا تفعل؟"></textarea>
+    <button class="send" id="btnSend">⬆</button>
+  </div>
+</section>
+
+<!-- ===== World editor ===== -->
+<dialog id="worldDlg">
+  <form method="dialog" id="worldForm">
+    <h2 id="worldDlgTitle">عالم جديد</h2>
+    <label class="f">نوع المحادثة
+      <select name="type">
+        <option value="story">📖 قصة / عالم تفاعلي (أنت البطل)</option>
+        <option value="character">🎭 محادثة مع شخصية</option>
+        <option value="assistant">🤖 مساعد ذكي عام</option>
+      </select>
+    </label>
+    <label class="f">الاسم <input type="text" name="name" required placeholder="مثال: أكاديمية الأبطال"></label>
+    <div class="row">
+      <input type="text" id="aiIdea" placeholder="اكتب فكرة قصيرة ودع الذكاء يبني العالم...">
+      <button type="button" class="btn purple" id="btnAiFill" style="flex:none">✨ ابنِ</button>
+    </div>
+    <label class="f">وصف العالم <small>المكان، الزمان، الأجواء، ما الذي يحدث</small>
+      <textarea class="f" name="premise"></textarea></label>
+    <label class="f">قوانين العالم <small>نظام القوى، السحر، الرتب، ما المسموح وما المستحيل</small>
+      <textarea class="f" name="rules"></textarea></label>
+    <label class="f">الشخصيات <small>كل شخصية: اسمها، شكلها، طباعها، علاقتها بالبطل</small>
+      <textarea class="f" name="characters"></textarea></label>
+    <label class="f" data-for="story character">اسم بطلك (أنت) <input type="text" name="playerName"></label>
+    <label class="f" data-for="story character">وصف بطلك <small>الشكل، القدرات، الماضي، الشخصية</small>
+      <textarea class="f" name="playerDesc"></textarea></label>
+    <label class="f" data-for="story">المشهد الافتتاحي (اختياري) <small>إذا تركته فارغاً سيكتبه الذكاء</small>
+      <textarea class="f" name="opening"></textarea></label>
+    <label class="f">تعليمات إضافية للذكاء <small>أسلوب الكتابة، أشياء يجب أن يلتزم بها دائماً</small>
+      <textarea class="f" name="style"></textarea></label>
+  </form>
+  <div class="foot">
+    <button class="btn primary" id="btnSaveWorld">💾 حفظ</button>
+    <button class="btn" onclick="worldDlg.close()">إلغاء</button>
+  </div>
+</dialog>
+
+<!-- ===== Settings ===== -->
+<dialog id="settingsDlg">
+  <div class="body">
+    <h2>⚙️ الإعدادات</h2>
+    <div class="note">
+      <b>الحصول على مفتاح Gemini مجاناً:</b><br>
+      1) افتح <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> وسجّل بحساب Google.<br>
+      2) اضغط <b>Create API key</b> وانسخ المفتاح.<br>
+      3) الصقه هنا. لا يحتاج بطاقة بنكية.
+    </div>
+    <label class="f">مفتاح Gemini API
+      <div class="row"><input type="password" id="setKey" autocomplete="off" placeholder="AIza..."><button class="btn" style="flex:none" id="btnShowKey">👁</button></div>
+    </label>
+    <label class="f">النموذج
+      <div class="row"><select id="setModel"></select><button class="btn" style="flex:none" id="btnModels">🔄 تحديث</button></div>
+      <small>نماذج flash مجانية وسريعة. نماذج pro أذكى لكن حدها المجاني أقل بكثير.</small>
+    </label>
+    <label class="f">طول الرد
+      <select id="setLength">
+        <option value="short">قصير</option><option value="medium">متوسط</option><option value="long">طويل</option>
+      </select></label>
+    <label class="f">أسلوب الراوي
+      <select id="setPerson">
+        <option value="second">بضمير المخاطب (أنت تمشي...)</option>
+        <option value="third">بضمير الغائب (هو يمشي...)</option>
+        <option value="first">بضمير المتكلم (أنا أمشي...)</option>
+      </select></label>
+    <label class="f">الإبداع (الحرارة): <span id="tempVal"></span>
+      <input type="range" id="setTemp" min="0" max="2" step="0.05"></label>
+    <label class="f">عدد الرسائل الأخيرة المرسلة للذكاء
+      <input type="number" id="setCtx" min="6" max="200">
+      <small>الأقدم منها يُحفظ في "ذاكرة العالم 🧠" كملخص تلقائي.</small></label>
+    <label class="f">حجم خط القصة
+      <select id="setFont"><option value="15px">صغير</option><option value="17px">متوسط</option><option value="19px">كبير</option><option value="21px">كبير جداً</option></select></label>
+    <label class="check"><input type="checkbox" id="setSearch"> البحث في الإنترنت (Google) افتراضياً</label>
+    <div class="row">
+      <button class="btn" id="btnExportAll">📤 نسخة احتياطية كاملة</button>
+      <button class="btn" id="btnTestKey">🧪 تجربة المفتاح</button>
+    </div>
+    <div class="note">ملاحظة: في الخطة المجانية قد تستخدم Google المحادثات لتحسين خدماتها، فلا تكتب معلومات خاصة حساسة.</div>
+  </div>
+  <div class="foot">
+    <button class="btn primary" id="btnSaveSettings">💾 حفظ</button>
+    <button class="btn" onclick="settingsDlg.close()">إغلاق</button>
+  </div>
+</dialog>
+
+<!-- ===== Memory ===== -->
+<dialog id="memoryDlg">
+  <div class="body">
+    <h2>🧠 ذاكرة العالم</h2>
+    <div class="note" id="memStatus"></div>
+    <label class="f">ملاحظات ثابتة <small>حقائق يجب ألا ينساها الذكاء أبداً (أنت تكتبها)</small>
+      <textarea class="f" id="memNotes" style="min-height:100px"></textarea></label>
+    <label class="f">ملخص الأحداث السابقة <small>يكتبه الذكاء تلقائياً، ويمكنك تعديله</small>
+      <textarea class="f" id="memSummary" style="min-height:220px"></textarea></label>
+  </div>
+  <div class="foot">
+    <button class="btn primary" id="btnSaveMem">💾 حفظ</button>
+    <button class="btn purple" id="btnSummarize">🔄 لخّص الآن</button>
+    <button class="btn" onclick="memoryDlg.close()">إغلاق</button>
+  </div>
+</dialog>
+
+<!-- ===== Edit message ===== -->
+<dialog id="editDlg">
+  <div class="body">
+    <h2>✏️ تعديل الرسالة</h2>
+    <textarea class="f" id="editText" style="min-height:260px"></textarea>
+  </div>
+  <div class="foot">
+    <button class="btn primary" id="btnSaveEdit">💾 حفظ</button>
+    <button class="btn" onclick="editDlg.close()">إلغاء</button>
+  </div>
+</dialog>
+
+<input type="file" id="fileInput" accept=".json,application/json" multiple class="hidden">
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const uid = p => (p||'id') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8);
+const API = 'https://generativelanguage.googleapis.com/v1beta';
+
+/* ================= Settings ================= */
+const DEFAULTS = { apiKey:'', model:'gemini-flash-latest', length:'medium', person:'second',
+  temp:1.0, ctx:40, font:'17px', search:false, models:[] };
+let S = {...DEFAULTS};
+try { S = {...DEFAULTS, ...JSON.parse(localStorage.getItem('aw_settings')||'{}')}; } catch(e){}
+function saveSettings(){ try{ localStorage.setItem('aw_settings', JSON.stringify(S)); }catch(e){} applySettings(); }
+function applySettings(){
+  document.documentElement.style.setProperty('--story-size', S.font);
+  $('#keyBanner').classList.toggle('hidden', !!S.apiKey);
+}
+
+/* ================= IndexedDB ================= */
+let dbp;
+function db(){
+  if (!dbp) dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('awalimi', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore('worlds', {keyPath:'id'});
+      const m = d.createObjectStore('messages', {keyPath:'id'});
+      m.createIndex('worldId', 'worldId');
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbp;
+}
+async function tx(stores, mode, fn){
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction(stores, mode);
+    let out;
+    Promise.resolve(fn(t)).then(v => out = v);
+    t.oncomplete = () => res(out);
+    t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error);
+  });
+}
+const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const DB = {
+  worlds: () => tx(['worlds'], 'readonly', t => req(t.objectStore('worlds').getAll())),
+  putWorld: w => tx(['worlds'], 'readwrite', t => { t.objectStore('worlds').put(w); }),
+  msgs: async worldId => {
+    const all = await tx(['messages'], 'readonly', t => req(t.objectStore('messages').index('worldId').getAll(worldId)));
+    return all.sort((a,b) => a.seq - b.seq);
+  },
+  putMsgs: list => tx(['messages'], 'readwrite', t => { const s = t.objectStore('messages'); list.forEach(m => s.put(m)); }),
+  delMsg: id => tx(['messages'], 'readwrite', t => { t.objectStore('messages').delete(id); }),
+  delWorld: async id => {
+    const ms = await DB.msgs(id);
+    await tx(['messages','worlds'], 'readwrite', t => {
+      const s = t.objectStore('messages'); ms.forEach(m => s.delete(m.id));
+      t.objectStore('worlds').delete(id);
+    });
+  },
+  clearMsgs: async id => {
+    const ms = await DB.msgs(id);
+    await tx(['messages'], 'readwrite', t => { const s = t.objectStore('messages'); ms.forEach(m => s.delete(m.id)); });
+  }
+};
+
+/* ================= UI helpers ================= */
+function toast(t, ms=2600){
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = t;
+  document.body.appendChild(el); setTimeout(() => el.remove(), ms);
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function md(text){
+  let h = esc(text||'');
+  h = h.replace(/```([\s\S]*?)```/g, (_,c) => '<pre style="white-space:pre-wrap;background:#0008;padding:8px;border-radius:8px;font-family:monospace;font-size:13px;direction:ltr;text-align:left">'+c+'</pre>');
+  h = h.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+       .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
+       .replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>')
+       .replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  return h.split(/\n{2,}/).map(p => '<p>' + p.replace(/\n/g, '<br>') + '</p>').join('');
+}
+function fmtDate(ts){ try { return new Date(ts).toLocaleDateString('ar', {day:'numeric', month:'short'}); } catch(e){ return ''; } }
+function download(name, obj){
+  const blob = new Blob([JSON.stringify(obj)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const TYPE_ICON = {story:'📖', character:'🎭', assistant:'🤖'};
+
+/* ================= State ================= */
+let worlds = [], world = null, msgs = [], shownFrom = 0, busy = null;
+const PAGE = 60;
+
+/* ================= Home ================= */
+async function loadHome(){
+  worlds = (await DB.worlds()).sort((a,b) => (b.updatedAt||0) - (a.updatedAt||0));
+  if (!worlds.length && !localStorage.getItem('aw_seeded')) {
+    try { localStorage.setItem('aw_seeded', '1'); } catch(e){}
+    await DB.putWorld(newWorld({type:'assistant', name:'مساعدي الذكي',
+      premise:'مساعد عام يجيب عن أي سؤال، يشرح، يكتب، يبرمج، ويخطط.'}));
+    worlds = await DB.worlds();
+  }
+  const list = $('#worldList');
+  if (!worlds.length) { list.innerHTML = '<div class="empty">لا توجد عوالم بعد.<br>اضغط <b>✨ عالم جديد</b> أو <b>📥</b> لاستيراد ملفاتك القديمة.</div>'; return; }
+  list.innerHTML = '';
+  for (const w of worlds) {
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<div class="ava">${TYPE_ICON[w.type]||'📖'}</div><div class="info"><h3>${esc(w.name)}</h3>
+      <p>${esc(w.premise||w.playerDesc||'')}</p><div class="meta">${w.msgCount||0} رسالة · ${fmtDate(w.updatedAt)}</div></div>`;
+    c.onclick = () => openWorld(w.id);
+    list.appendChild(c);
+  }
+}
+function show(id){ ['home','chat'].forEach(s => $('#'+s).classList.toggle('hidden', s !== id)); }
+
+function newWorld(p={}){
+  return {id:uid('w'), type:'story', name:'', premise:'', rules:'', characters:'', playerName:'', playerDesc:'',
+    opening:'', style:'', notes:'', summary:'', summarizedSeq:-1, search:null, msgCount:0,
+    createdAt:Date.now(), updatedAt:Date.now(), ...p};
+}
+
+/* ================= World editor ================= */
+let editingWorld = null;
+function openWorldEditor(w){
+  editingWorld = w;
+  $('#worldDlgTitle').textContent = w ? 'تعديل العالم' : 'عالم جديد';
+  const f = $('#worldForm'); f.reset();
+  const src = w || newWorld();
+  for (const k of ['type','name','premise','rules','characters','playerName','playerDesc','opening','style']) f.elements[k].value = src[k] || '';
+  $('#aiIdea').value = '';
+  syncTypeFields(); worldDlg.showModal();
+}
+function syncTypeFields(){
+  const t = $('#worldForm').elements.type.value;
+  document.querySelectorAll('#worldForm [data-for]').forEach(el => el.classList.toggle('hidden', !el.dataset.for.split(' ').includes(t)));
+}
+$('#worldForm').elements.type.onchange = syncTypeFields;
+$('#btnSaveWorld').onclick = async () => {
+  const f = $('#worldForm');
+  if (!f.elements.name.value.trim()) { toast('اكتب اسماً للعالم'); return; }
+  const w = editingWorld ? {...editingWorld} : newWorld();
+  for (const k of ['type','name','premise','rules','characters','playerName','playerDesc','opening','style']) w[k] = f.elements[k].value.trim();
+  w.updatedAt = Date.now();
+  await DB.putWorld(w); worldDlg.close();
+  if (editingWorld && world && world.id === w.id) { world = w; $('#chatTitle').textContent = w.name; }
+  else openWorld(w.id);
+  loadHome();
+};
+$('#btnAiFill').onclick = async () => {
+  const idea = $('#aiIdea').value.trim() || $('#worldForm').elements.premise.value.trim();
+  if (!idea) { toast('اكتب فكرة أولاً'); return; }
+  if (!S.apiKey) { toast('أضف مفتاح Gemini من الإعدادات'); return; }
+  const b = $('#btnAiFill'); b.disabled = true; b.textContent = '⏳';
+  const type = $('#worldForm').elements.type.value;
+  try {
+    const out = await gemini({
+      system: 'أنت مصمم عوالم قصصية محترف. تكتب بالعربية الفصحى بإبداع وتفاصيل غنية وقابلة للعب.',
+      contents: [{role:'user', parts:[{text:
+`صمّم ${type==='character'?'شخصية للمحادثة معها وعالمها':'عالماً تفاعلياً للعب الأدوار'} بناءً على هذه الفكرة: «${idea}».
+أعد JSON فقط بهذه المفاتيح (كلها نصوص عربية):
+name: اسم قصير،
+premise: وصف العالم والأجواء والوضع الحالي (فقرة إلى فقرتين)،
+rules: قوانين العالم ونظام القوى والقيود (نقاط)،
+characters: ${type==='character'?'الشخصية الرئيسية بالتفصيل (الشكل، الطباع، طريقة الكلام، الماضي) ثم شخصيات ثانوية':'4 إلى 6 شخصيات مهمة، لكل منها: الاسم، الشكل، الطباع، الدور'}،
+playerName: اسم مقترح للبطل،
+playerDesc: وصف البطل (الشكل، القدرات، الماضي)،
+opening: ${type==='character'?'نص فارغ':'مشهد افتتاحي مشوّق (فقرتان) ينتهي بلحظة تحتاج قرار البطل'}`}]}],
+      json: true
+    });
+    const j = JSON.parse(out.text);
+    const f = $('#worldForm');
+    for (const k of ['name','premise','rules','characters','playerName','playerDesc','opening']) {
+      if (j[k] && (!f.elements[k].value.trim() || k !== 'name')) f.elements[k].value = Array.isArray(j[k]) ? j[k].join('\n') : String(j[k]);
+    }
+    toast('تم! راجع الحقول وعدّل ما تريد');
+  } catch(e) { toast(errText(e), 5000); }
+  b.disabled = false; b.textContent = '✨ ابنِ';
+};
+
+/* ================= Chat ================= */
+async function openWorld(id){
+  world = (await DB.worlds()).find(w => w.id === id);
+  if (!world) return;
+  msgs = await DB.msgs(id);
+  shownFrom = Math.max(0, msgs.length - PAGE);
+  $('#chatTitle').textContent = world.name;
+  $('#input').placeholder = world.type === 'story' ? 'ماذا تفعل؟ (اكتب بين قوسين ( ) لتوجيه الراوي)' : 'اكتب رسالتك...';
+  show('chat'); renderMessages(); scrollBottom();
+  if (!(history.state && history.state.chat)) history.pushState({chat:1}, '');
+}
+function searchOn(){ return world && world.search !== null && world.search !== undefined ? world.search : S.search; }
+
+function renderMessages(){
+  const box = $('#messages'); box.innerHTML = '';
+  if (shownFrom > 0) {
+    const b = document.createElement('button'); b.className = 'btn older'; b.textContent = `عرض أقدم (${shownFrom})`;
+    b.onclick = () => { const h = $('#chatScroll').scrollHeight; shownFrom = Math.max(0, shownFrom - PAGE); renderMessages();
+      $('#chatScroll').scrollTop = $('#chatScroll').scrollHeight - h; };
+    box.appendChild(b);
+  }
+  for (let i = shownFrom; i < msgs.length; i++) box.appendChild(msgEl(msgs[i], i === msgs.length - 1));
+  if (!msgs.length) {
+    const d = document.createElement('div'); d.className = 'empty';
+    if (world.type === 'story') {
+      d.innerHTML = `<div style="font-size:40px">📖</div><b>${esc(world.name)}</b><br>${esc(world.premise||'').slice(0,300)}<br><br>`;
+      const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = '▶ ابدأ القصة';
+      b.onclick = startStory; d.appendChild(b);
+    } else d.innerHTML = world.type === 'assistant' ? '🤖 اسألني أي شيء.' : '🎭 ابدأ الحديث.';
+    box.appendChild(d);
+  }
+}
+function msgEl(m, isLast){
+  const d = document.createElement('div');
+  d.className = 'msg ' + (m.sender === 'USER' ? 'user' : 'ai');
+  d.dataset.id = m.id;
+  let h = md(m.content);
+  if (m.imageUrl) h += `<img src="${esc(m.imageUrl)}" loading="lazy" alt="">`;
+  if (m.sources && m.sources.length) h += '<div class="sources">🌐 المصادر:' + m.sources.map(s => `<a href="${esc(s.uri)}" target="_blank" rel="noopener">${esc(s.title||s.uri)}</a>`).join('') + '</div>';
+  h += `<div class="tools"><button data-a="copy">📋</button><button data-a="edit">✏️</button><button data-a="del">🗑️</button>${isLast && m.sender !== 'USER' ? '<button data-a="regen">🔄 أعد الكتابة</button>' : ''}</div>`;
+  d.innerHTML = h;
+  d.querySelector('.tools').onclick = e => { const a = e.target.dataset.a; if (a) msgAction(a, m); };
+  return d;
+}
+let editingMsg = null;
+async function msgAction(a, m){
+  if (busy && a !== 'copy') { toast('انتظر حتى ينتهي الرد'); return; }
+  if (a === 'copy') { try { await navigator.clipboard.writeText(m.content); toast('تم النسخ'); } catch(e){ toast('تعذّر النسخ'); } }
+  if (a === 'edit') { editingMsg = m; $('#editText').value = m.content; editDlg.showModal(); }
+  if (a === 'del') {
+    if (!confirm('حذف هذه الرسالة؟')) return;
+    await DB.delMsg(m.id); msgs = msgs.filter(x => x.id !== m.id); await touchWorld(); renderMessages();
+  }
+  if (a === 'regen') {
+    await DB.delMsg(m.id); msgs = msgs.filter(x => x.id !== m.id); renderMessages(); generate();
+  }
+}
+$('#btnSaveEdit').onclick = async () => {
+  if (!editingMsg) return;
+  editingMsg.content = $('#editText').value; await DB.putMsgs([editingMsg]);
+  editDlg.close(); renderMessages();
+};
+async function touchWorld(){ world.updatedAt = Date.now(); world.msgCount = msgs.length; await DB.putWorld(world); }
+function scrollBottom(){ const s = $('#chatScroll'); s.scrollTop = s.scrollHeight; }
+function nextSeq(){ return msgs.length ? msgs[msgs.length-1].seq + 1 : 0; }
+
+async function addMsg(sender, content, extra={}){
+  const m = {id:uid(sender === 'USER' ? 'u' : 'a'), worldId:world.id, seq:nextSeq(), sender, content, timestamp:new Date().toISOString(), ...extra};
+  msgs.push(m); await DB.putMsgs([m]); await touchWorld(); return m;
+}
+
+async function startStory(){
+  if (world.opening) { await addMsg('AI', world.opening); renderMessages(); return; }
+  generate('ابدأ القصة الآن بمشهد افتتاحي مشوّق يقدّم العالم والبطل، وانتهِ بلحظة تنتظر قرار البطل.');
+}
+
+async function send(){
+  if (busy) { busy.abort(); return; }
+  const t = $('#input').value.trim();
+  if (!t) return;
+  if (!S.apiKey) { toast('أضف مفتاح Gemini المجاني من ⚙️ الإعدادات'); return; }
+  $('#input').value = ''; autoGrow();
+  await addMsg('USER', t);
+  renderMessages(); scrollBottom();
+  generate();
+}
+
+/* ---- prompt building ---- */
+const LEN = {short:'اجعل الرد قصيراً: فقرة إلى فقرتين.', medium:'اجعل الرد متوسط الطول: 3 إلى 4 فقرات.', long:'اجعل الرد طويلاً ومفصلاً: 5 إلى 8 فقرات غنية بالوصف والحوار.'};
+const PERSON = {second:'اروِ بضمير المخاطب موجّهاً الكلام للبطل («تتقدم... تشعر...»).',
+  third:'اروِ بضمير الغائب عن البطل («يتقدم... يشعر...»).', first:'اروِ بضمير المتكلم على لسان البطل («أتقدم... أشعر...»).'};
+function systemPrompt(){
+  const w = world, parts = [];
+  if (w.type === 'assistant') {
+    parts.push('أنت مساعد ذكي، خبير، ودود. تجيب بالعربية (إلا إذا طُلب غير ذلك) بدقة ووضوح وتنظيم. إذا لم تكن متأكداً من معلومة فقل ذلك بصراحة ولا تخترع. عند البرمجة اكتب كوداً كاملاً صحيحاً.');
+    if (w.premise) parts.push('دورك: ' + w.premise);
+  } else if (w.type === 'character') {
+    parts.push('أنت تتقمص شخصية في محادثة لعب أدوار. تحدّث دائماً كالشخصية نفسها بصوتها وطباعها وطريقة كلامها، ولا تخرج عن الشخصية. اكتب الأفعال والوصف بين نجمتين *هكذا* والكلام بشكل عادي. لا تكتب كلام المستخدم أو أفعاله نيابة عنه.');
+  } else {
+    parts.push(`أنت راوٍ محترف لقصة تفاعلية (لعب أدوار نصي) بالعربية الفصحى بأسلوب روائي حيّ.
+- المستخدم هو البطل. أنت تروي العالم وتحرّك كل الشخصيات الأخرى وتصف النتائج.
+- لا تقرر أفعال البطل أو كلامه أو مشاعره نيابة عنه، ولا تتقدم بالأحداث أكثر من اللازم. انتهِ دائماً عند لحظة تنتظر فيها قرار البطل.
+- التزم بقوانين العالم وبالاتساق مع الأحداث السابقة. اجعل للأفعال عواقب منطقية، وللشخصيات دوافعها وإرادتها الخاصة.
+- استخدم الحواس والتفاصيل والحوار. اجعل العالم حياً ومفاجئاً.
+- ما يكتبه المستخدم بين قوسين ( ) هو توجيه لك كراوٍ خارج القصة؛ نفّذه ولا تعامله كفعل داخل القصة.
+${PERSON[S.person]||''}`);
+  }
+  if (w.type !== 'assistant') {
+    if (w.premise) parts.push('## العالم\n' + w.premise);
+    if (w.rules) parts.push('## قوانين العالم\n' + w.rules);
+    if (w.characters) parts.push('## الشخصيات\n' + w.characters);
+    if (w.playerName || w.playerDesc) parts.push('## البطل (المستخدم)\n' + [w.playerName, w.playerDesc].filter(Boolean).join('\n'));
+    parts.push(LEN[S.length] || '');
+  }
+  if (w.style) parts.push('## تعليمات إضافية من المستخدم\n' + w.style);
+  if (w.notes) parts.push('## حقائق ثابتة يجب تذكرها دائماً\n' + w.notes);
+  if (w.summary) parts.push('## ملخص ما حدث سابقاً (قبل الرسائل الحالية)\n' + w.summary);
+  return parts.filter(Boolean).join('\n\n');
+}
+function windowStart(){
+  // how many recent messages fit: up to S.ctx messages and ~90k characters
+  let chars = 0, i = msgs.length;
+  while (i > 0 && msgs.length - i < S.ctx) { chars += (msgs[i-1].content||'').length; if (chars > 90000 && msgs.length - i >= 4) break; i--; }
+  return i;
+}
+function buildContents(extraUser){
+  const start = windowStart(), out = [];
+  for (const m of msgs.slice(start)) {
+    const role = m.sender === 'USER' ? 'user' : 'model';
+    const text = m.content || (m.imageUrl ? '[صورة]' : '…');
+    if (out.length && out[out.length-1].role === role) out[out.length-1].parts[0].text += '\n\n' + text;
+    else out.push({role, parts:[{text}]});
+  }
+  if (extraUser) {
+    if (out.length && out[out.length-1].role === 'user') out[out.length-1].parts[0].text += '\n\n' + extraUser;
+    else out.push({role:'user', parts:[{text:extraUser}]});
+  }
+  if (!out.length || out[0].role !== 'user') out.unshift({role:'user', parts:[{text:'(ابدأ)'}]});
+  if (out[out.length-1].role !== 'user') out.push({role:'user', parts:[{text:'(أكمل)'}]});
+  return out;
+}
+
+/* ---- generate ---- */
+async function generate(extraUser){
+  if (!S.apiKey) { toast('أضف مفتاح Gemini المجاني من ⚙️ الإعدادات'); return; }
+  const box = $('#messages');
+  box.querySelectorAll('.empty,.msg.err').forEach(e => e.remove());
+  const el = document.createElement('div'); el.className = 'msg ai cursor'; el.innerHTML = '<p></p>';
+  box.appendChild(el); scrollBottom();
+  busy = new AbortController();
+  $('#btnSend').classList.add('stop'); $('#btnSend').textContent = '■';
+  const stickToBottom = () => { const s = $('#chatScroll'); return s.scrollHeight - s.scrollTop - s.clientHeight < 120; };
+  try {
+    const res = await gemini({ system:systemPrompt(), contents:buildContents(extraUser), search:searchOn(), signal:busy.signal,
+      onText: t => { const stick = stickToBottom(); el.innerHTML = md(t); if (stick) scrollBottom(); } });
+    el.remove();
+    if (res.text.trim()) await addMsg('AI', res.text.trim(), res.sources.length ? {sources:res.sources} : {});
+    renderMessages(); scrollBottom();
+    maybeSummarize();
+  } catch(e) {
+    const partial = el.innerText.trim();
+    el.remove();
+    if (e.name === 'AbortError' && partial) { await addMsg('AI', partial); renderMessages(); }
+    else if (e.name !== 'AbortError') {
+      renderMessages();
+      const er = document.createElement('div'); er.className = 'msg err';
+      er.innerHTML = '⚠️ ' + esc(errText(e)) + '<div class="tools"><button>🔄 حاول مجدداً</button></div>';
+      er.querySelector('button').onclick = () => generate(extraUser);
+      $('#messages').appendChild(er); scrollBottom();
+    } else renderMessages();
+  } finally {
+    busy = null; $('#btnSend').classList.remove('stop'); $('#btnSend').textContent = '⬆';
+  }
+}
+
+/* ---- memory / summarization ---- */
+function unsummarized(){ const start = windowStart(); return msgs.slice(0, start).filter(m => m.seq > world.summarizedSeq); }
+let summarizing = false;
+async function summarizeChunk(){
+  const pending = unsummarized(); if (!pending.length) return false;
+  const chunk = []; let chars = 0;
+  for (const m of pending) { chunk.push(m); chars += (m.content||'').length; if (chunk.length >= 80 || chars > 120000) break; }
+  const transcript = chunk.map(m => (m.sender === 'USER' ? '[البطل]: ' : '[الراوي]: ') + (m.content||'')).join('\n\n');
+  const out = await gemini({
+    system:'أنت مساعد يحفظ ذاكرة قصة طويلة. تكتب ملخصات دقيقة مكثفة بالعربية.',
+    contents:[{role:'user', parts:[{text:
+`الملخص الحالي للقصة:
+${world.summary || '(لا يوجد بعد)'}
+
+أحداث جديدة حصلت بعده:
+${transcript}
+
+اكتب ملخصاً محدّثاً واحداً يدمج الملخص الحالي والأحداث الجديدة. احفظ: الشخصيات وعلاقاتها بالبطل، قدرات البطل وتطوره، الأحداث المهمة بالترتيب، الأماكن، الأسرار والوعود والأهداف المعلقة، والوضع الحالي. كن دقيقاً ولا تخترع شيئاً. لا تتجاوز 1500 كلمة. اكتب الملخص فقط.`}]}]
+  });
+  if (!out.text.trim()) return false;
+  world.summary = out.text.trim(); world.summarizedSeq = chunk[chunk.length-1].seq;
+  await DB.putWorld(world); return true;
+}
+async function maybeSummarize(){
+  if (summarizing || world.type === 'assistant' || unsummarized().length < 10) return;
+  summarizing = true;
+  try { await summarizeChunk(); } catch(e) { console.warn('summary', e); }
+  summarizing = false;
+}
+function memStatus(){
+  const n = unsummarized().length;
+  $('#memStatus').innerHTML = `الذكاء يرى آخر <b>${msgs.length - windowStart()}</b> رسالة مباشرة. ` +
+    (n ? `هناك <b>${n}</b> رسالة أقدم لم تُلخّص بعد — اضغط «لخّص الآن».` : 'كل الرسائل الأقدم محفوظة في الملخص ✅');
+}
+$('#btnMemory').onclick = () => { $('#memNotes').value = world.notes||''; $('#memSummary').value = world.summary||''; memStatus(); memoryDlg.showModal(); };
+$('#btnSaveMem').onclick = async () => { world.notes = $('#memNotes').value.trim(); world.summary = $('#memSummary').value.trim(); await DB.putWorld(world); memoryDlg.close(); toast('تم الحفظ'); };
+$('#btnSummarize').onclick = async () => {
+  if (!S.apiKey) { toast('أضف المفتاح أولاً'); return; }
+  if (summarizing) { toast('التلخيص يعمل بالفعل'); return; }
+  const b = $('#btnSummarize'); b.disabled = true; summarizing = true;
+  world.notes = $('#memNotes').value.trim(); world.summary = $('#memSummary').value.trim();
+  try {
+    let rounds = 0;
+    while (unsummarized().length) {
+      b.textContent = `⏳ جارٍ التلخيص (${unsummarized().length} متبقية)`;
+      if (rounds++) await new Promise(r => setTimeout(r, 7000)); // respect free-tier rate limits
+      if (!await summarizeChunk()) break;
+      $('#memSummary').value = world.summary;
+    }
+    toast('تم تحديث الذاكرة ✅');
+  } catch(e) { toast(errText(e), 5000); }
+  summarizing = false; b.disabled = false; b.textContent = '🔄 لخّص الآن'; memStatus();
+};
+
+/* ================= Gemini API ================= */
+const SAFETY = ['HARM_CATEGORY_HARASSMENT','HARM_CATEGORY_HATE_SPEECH','HARM_CATEGORY_DANGEROUS_CONTENT']
+  .map(category => ({category, threshold:'BLOCK_ONLY_HIGH'}));
+class ApiError extends Error { constructor(msg, status){ super(msg); this.status = status; } }
+async function gemini({system, contents, onText, signal, json, search}){
+  const body = { contents, safetySettings:SAFETY, generationConfig:{ temperature: json ? 0.9 : S.temp } };
+  if (system) body.systemInstruction = {parts:[{text:system}]};
+  if (json) body.generationConfig.responseMimeType = 'application/json';
+  if (search && !json) body.tools = [{google_search:{}}];
+  const model = (S.model || DEFAULTS.model).replace(/^models\//, '');
+  const stream = !!onText;
+  const url = `${API}/models/${encodeURIComponent(model)}:${stream ? 'streamGenerateContent?alt=sse&' : 'generateContent?'}key=${encodeURIComponent(S.apiKey)}`;
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body), signal});
+  if (!r.ok) {
+    let msg = ''; try { msg = (await r.json()).error.message; } catch(e){}
+    throw new ApiError(msg || ('HTTP ' + r.status), r.status);
+  }
+  let text = '', sources = [], finish = '', block = '';
+  const take = d => {
+    if (d.promptFeedback && d.promptFeedback.blockReason) block = d.promptFeedback.blockReason;
+    const c = d.candidates && d.candidates[0]; if (!c) return;
+    if (c.finishReason) finish = c.finishReason;
+    for (const p of (c.content && c.content.parts) || []) if (p.text && !p.thought) text += p.text;
+    const g = c.groundingMetadata;
+    if (g && g.groundingChunks) for (const ch of g.groundingChunks) if (ch.web && !sources.some(s => s.uri === ch.web.uri)) sources.push({uri:ch.web.uri, title:ch.web.title});
+  };
+  if (!stream) take(await r.json());
+  else {
+    const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const {value, done} = await reader.read(); if (done) break;
+      buf += dec.decode(value, {stream:true});
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (line.startsWith('data:')) { try { take(JSON.parse(line.slice(5))); onText(text); } catch(e){} }
+      }
+    }
+  }
+  if (!text.trim()) {
+    if (block || ['SAFETY','PROHIBITED_CONTENT','BLOCKLIST','RECITATION'].includes(finish))
+      throw new ApiError('رفض النموذج كتابة هذا الرد بسبب سياسة المحتوى (' + (block||finish) + '). جرّب صياغة مختلفة أو اضغط «حاول مجدداً».');
+    throw new ApiError('وصل رد فارغ من النموذج' + (finish ? ' (' + finish + ')' : '') + '. حاول مجدداً.');
+  }
+  return {text, sources};
+}
+function errText(e){
+  if (e instanceof ApiError) {
+    if (e.status === 429) return 'تجاوزت الحد المجاني المؤقت (عدد الطلبات في الدقيقة أو اليوم). انتظر دقيقة ثم حاول، أو اختر نموذج flash/flash-lite من الإعدادات.';
+    if (e.status === 400 && /api key/i.test(e.message)) return 'مفتاح API غير صحيح. تأكد منه في الإعدادات.';
+    if (e.status === 403) return 'المفتاح لا يملك صلاحية: ' + e.message;
+    if (e.status === 404) return 'النموذج غير موجود. اضغط 🔄 تحديث في الإعدادات واختر نموذجاً آخر.';
+    if (e.status >= 500) return 'خوادم Google مشغولة الآن (' + e.status + '). حاول بعد قليل.';
+    return e.message;
+  }
+  if (!navigator.onLine) return 'لا يوجد اتصال بالإنترنت.';
+  return 'خطأ: ' + (e.message || e);
+}
+async function listModels(){
+  const r = await fetch(`${API}/models?pageSize=1000&key=${encodeURIComponent(S.apiKey)}`);
+  if (!r.ok) { let m=''; try { m = (await r.json()).error.message; } catch(e){} throw new ApiError(m || 'HTTP ' + r.status, r.status); }
+  const j = await r.json();
+  return (j.models||[]).filter(m => (m.supportedGenerationMethods||[]).includes('generateContent'))
+    .map(m => m.name.replace(/^models\//, ''))
+    .filter(n => /gemini|gemma/.test(n) && !/(image|tts|audio|embedding|live|vision|robotics|computer)/.test(n));
+}
+function bestModel(list){
+  const flash = list.filter(n => /flash/.test(n) && !/lite/.test(n) && !/exp|preview/.test(n));
+  if (list.includes('gemini-flash-latest')) return 'gemini-flash-latest';
+  const ver = n => parseFloat((n.match(/(\d+(\.\d+)?)/)||[0,0])[1]);
+  flash.sort((a,b) => ver(b) - ver(a));
+  return flash[0] || list[0] || DEFAULTS.model;
+}
+
+/* ================= Settings dialog ================= */
+function fillModelSelect(){
+  const sel = $('#setModel'), list = [...new Set([S.model, 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-pro-latest', ...(S.models||[])])].filter(Boolean);
+  sel.innerHTML = list.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  sel.value = S.model;
+}
+$('#btnSettings').onclick = () => {
+  $('#setKey').value = S.apiKey; fillModelSelect();
+  $('#setLength').value = S.length; $('#setPerson').value = S.person; $('#setTemp').value = S.temp; $('#tempVal').textContent = S.temp;
+  $('#setCtx').value = S.ctx; $('#setFont').value = S.font; $('#setSearch').checked = S.search;
+  settingsDlg.showModal();
+};
+$('#setTemp').oninput = e => $('#tempVal').textContent = e.target.value;
+$('#btnShowKey').onclick = () => { const k = $('#setKey'); k.type = k.type === 'password' ? 'text' : 'password'; };
+function readSettingsForm(){
+  S.apiKey = $('#setKey').value.trim(); S.model = $('#setModel').value; S.length = $('#setLength').value; S.person = $('#setPerson').value;
+  S.temp = parseFloat($('#setTemp').value); S.ctx = Math.max(6, Math.min(200, parseInt($('#setCtx').value) || 40));
+  S.font = $('#setFont').value; S.search = $('#setSearch').checked;
+}
+$('#btnModels').onclick = async () => {
+  readSettingsForm(); if (!S.apiKey) { toast('الصق المفتاح أولاً'); return; }
+  try { S.models = await listModels(); if (!S.models.includes(S.model)) S.model = bestModel(S.models); fillModelSelect(); toast(`تم العثور على ${S.models.length} نموذج`); }
+  catch(e) { toast(errText(e), 5000); }
+};
+$('#btnTestKey').onclick = async () => {
+  readSettingsForm(); if (!S.apiKey) { toast('الصق المفتاح أولاً'); return; }
+  const b = $('#btnTestKey'); b.disabled = true; b.textContent = '⏳';
+  try { const r = await gemini({contents:[{role:'user', parts:[{text:'قل: المفتاح يعمل! بكلمات قليلة.'}]}]}); toast('✅ ' + r.text.trim().slice(0,80)); }
+  catch(e) { toast('❌ ' + errText(e), 6000); }
+  b.disabled = false; b.textContent = '🧪 تجربة المفتاح';
+};
+$('#btnSaveSettings').onclick = async () => {
+  const hadKey = !!S.apiKey; readSettingsForm(); saveSettings(); settingsDlg.close(); toast('تم الحفظ');
+  if (S.apiKey && !hadKey && !(S.models||[]).length) { try { S.models = await listModels(); S.model = S.models.includes(S.model) ? S.model : bestModel(S.models); saveSettings(); } catch(e){} }
+};
+
+/* ================= Import / Export ================= */
+const KNOWN = {saitama:'سايتاما', midoriya:'ميدوريا (ديكو)', deku:'ديكو', god_mode:'وضع الإله', 'custom-world':'عالم مخصص'};
+$('#btnImport').onclick = () => $('#fileInput').click();
+$('#fileInput').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  let made = 0, count = 0;
+  for (const f of files) {
+    try {
+      toast('⏳ جارٍ استيراد ' + f.name, 1500);
+      const j = JSON.parse(await f.text());
+      if (j.app === 'awalimi') {
+        for (const w of j.worlds || []) {
+          const nw = {...newWorld(), ...w, id:uid('w')};
+          const ms = (j.messages||[]).filter(m => m.worldId === w.id).map(m => ({...m, id:uid('m'), worldId:nw.id}));
+          nw.msgCount = ms.length; await DB.putWorld(nw); await DB.putMsgs(ms); made++; count += ms.length;
+        }
+      } else if (j.history && typeof j.history === 'object') {
+        for (const [key, list] of Object.entries(j.history)) {
+          if (!Array.isArray(list) || !list.length) continue;
+          const base = (f.name.replace(/\.json$/i,'').replace(/^[0-9a-f]{8}-/,''));
+          const w = newWorld({ name: (KNOWN[key] || j.characterName || key) + ' — مستورد',
+            premise: 'قصة مستوردة من الملف «' + base + '». عدّل هذا الوصف ليعرف الذكاء تفاصيل العالم.',
+            summarizedSeq: -1 });
+          if (key === 'custom-world' && j.customWorlds && j.customWorlds.active) {
+            const a = j.customWorlds.active; w.premise = a.worldPremise || w.premise; w.playerName = a.charName || ''; w.playerDesc = a.charDesc || '';
+          }
+          if (key === 'midoriya' || key === 'deku') w.premise = 'عالم My Hero Academia: أكاديمية U.A لتدريب الأبطال، حيث يملك معظم الناس قدرات خارقة (Quirks).';
+          if (key === 'saitama') w.premise = 'عالم One Punch Man: جمعية الأبطال، الوحوش، والبطل سايتاما الذي يهزم أي خصم بلكمة واحدة.';
+          const ms = list.map((m, i) => ({ id:uid('m'), worldId:w.id, seq:i, sender: m.sender === 'USER' ? 'USER' : 'AI',
+            content: String(m.content || ''), timestamp: m.timestamp || new Date().toISOString(),
+            ...(m.imageUrl && typeof m.imageUrl === 'string' ? {imageUrl:m.imageUrl} : {}) }));
+          w.msgCount = ms.length; w.updatedAt = Date.now();
+          await DB.putWorld(w); await DB.putMsgs(ms); made++; count += ms.length;
+        }
+      } else throw new Error('صيغة غير معروفة');
+    } catch(err) { toast('❌ فشل استيراد ' + f.name + ': ' + err.message, 5000); }
+  }
+  if (made) toast(`✅ تم استيراد ${made} عالم و${count} رسالة. افتح العالم ثم 🧠 «لخّص الآن» ليتذكر القصة كلها.`, 6000);
+  loadHome();
+};
+async function exportWorlds(list, name){
+  const messages = []; for (const w of list) messages.push(...await DB.msgs(w.id));
+  download(name, {app:'awalimi', version:1, exportedAt:new Date().toISOString(), worlds:list, messages});
+}
+$('#btnExportAll').onclick = async () => exportWorlds(await DB.worlds(), `awalimi_backup_${new Date().toISOString().slice(0,10)}.json`);
+
+/* ================= Chat menu ================= */
+$('#btnChatMenu').onclick = e => { e.stopPropagation(); $('#searchState').textContent = searchOn() ? 'مفعّل ✅' : 'متوقف'; $('#chatMenu').classList.toggle('hidden'); };
+document.addEventListener('click', () => $('#chatMenu').classList.add('hidden'));
+$('#chatMenu').onclick = async e => {
+  const a = e.target.closest('button') && e.target.closest('button').dataset.act; if (!a) return;
+  $('#chatMenu').classList.add('hidden');
+  if (a === 'edit') openWorldEditor(world);
+  if (a === 'search') { world.search = !searchOn(); await DB.putWorld(world); toast(world.search ? '🌐 البحث في الإنترنت مفعّل لهذا العالم' : 'البحث متوقف'); }
+  if (a === 'export') exportWorlds([world], `${world.name.replace(/[\\/:*?"<>|]/g,'_')}.json`);
+  if (a === 'clear' && confirm('مسح كل رسائل هذا العالم؟ (يبقى العالم وإعداداته)')) {
+    await DB.clearMsgs(world.id); msgs = []; world.summary = ''; world.summarizedSeq = -1; await touchWorld(); shownFrom = 0; renderMessages();
+  }
+  if (a === 'delete' && confirm('حذف هذا العالم نهائياً مع كل رسائله؟')) { await DB.delWorld(world.id); world = null; show('home'); loadHome(); }
+};
+
+/* ================= Wiring ================= */
+$('#btnNewWorld').onclick = () => openWorldEditor(null);
+$('#btnBack').onclick = () => { if (history.state && history.state.chat) history.back(); else { if (busy) busy.abort(); show('home'); loadHome(); } };
+$('#btnSend').onclick = send;
+const autoGrow = () => { const t = $('#input'); t.style.height = 'auto'; t.style.height = Math.min(160, t.scrollHeight) + 'px'; };
+$('#input').addEventListener('input', autoGrow);
+window.addEventListener('popstate', () => { if (!$('#chat').classList.contains('hidden')) { if (busy) busy.abort(); show('home'); loadHome(); } });
+
+applySettings(); loadHome();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
