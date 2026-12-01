@@ -144,6 +144,8 @@ a{color:var(--accent)}
         <option value="assistant">🤖 مساعد ذكي عام</option>
       </select>
     </label>
+    <label class="f" data-for="story character">قالب جاهز (اختياري)
+      <select id="tplSelect"><option value="">— بدون قالب —</option></select></label>
     <label class="f">الاسم <input type="text" name="name" required placeholder="مثال: أكاديمية الأبطال"></label>
     <div class="row">
       <input type="text" id="aiIdea" placeholder="اكتب فكرة قصيرة ودع الذكاء يبني العالم...">
@@ -160,6 +162,14 @@ a{color:var(--accent)}
       <textarea class="f" name="playerDesc"></textarea></label>
     <label class="f" data-for="story">المشهد الافتتاحي (اختياري) <small>إذا تركته فارغاً سيكتبه الذكاء</small>
       <textarea class="f" name="opening"></textarea></label>
+    <label class="f" data-for="story character">أسلوب السرد
+      <select name="narration">
+        <option value="anime">🎌 أنمي (مثل ملف بوكو نو هيرو: تلعثم، أفكار داخلية، مؤثرات، شخصيات مطابقة للأنمي)</option>
+        <option value="novel">📚 رواية أدبية هادئة</option>
+      </select></label>
+    <label class="check" data-for="story"><input type="checkbox" name="choices"> اقترح عليّ 3 خيارات مرقمة في نهاية كل رد</label>
+    <label class="f" data-for="story character">مثال على الأسلوب <small>الصق رداً أعجبك، وسيقلّد الذكاء طريقته في السرد. أو اضغط ⭐ على أي رد في المحادثة</small>
+      <textarea class="f" name="styleExample"></textarea></label>
     <label class="f">تعليمات إضافية للذكاء <small>أسلوب الكتابة، أشياء يجب أن يلتزم بها دائماً</small>
       <textarea class="f" name="style"></textarea></label>
   </form>
@@ -365,7 +375,7 @@ function show(id){ ['home','chat'].forEach(s => $('#'+s).classList.toggle('hidde
 
 function newWorld(p={}){
   return {id:uid('w'), type:'story', name:'', premise:'', rules:'', characters:'', playerName:'', playerDesc:'',
-    opening:'', style:'', notes:'', summary:'', summarizedSeq:-1, search:null, msgCount:0,
+    opening:'', style:'', narration:'anime', choices:false, styleExample:'', notes:'', summary:'', summarizedSeq:-1, search:null, msgCount:0,
     createdAt:Date.now(), updatedAt:Date.now(), ...p};
 }
 
@@ -376,7 +386,8 @@ function openWorldEditor(w){
   $('#worldDlgTitle').textContent = w ? 'تعديل العالم' : 'عالم جديد';
   const f = $('#worldForm'); f.reset();
   const src = w || newWorld();
-  for (const k of ['type','name','premise','rules','characters','playerName','playerDesc','opening','style']) f.elements[k].value = src[k] || '';
+  for (const k of ['type','name','premise','rules','characters','playerName','playerDesc','opening','style','narration','styleExample']) f.elements[k].value = src[k] || '';
+  f.elements.narration.value = src.narration || 'anime'; f.elements.choices.checked = !!src.choices; $('#tplSelect').value = '';
   $('#aiIdea').value = '';
   syncTypeFields(); worldDlg.showModal();
 }
@@ -389,7 +400,8 @@ $('#btnSaveWorld').onclick = async () => {
   const f = $('#worldForm');
   if (!f.elements.name.value.trim()) { toast('اكتب اسماً للعالم'); return; }
   const w = editingWorld ? {...editingWorld} : newWorld();
-  for (const k of ['type','name','premise','rules','characters','playerName','playerDesc','opening','style']) w[k] = f.elements[k].value.trim();
+  for (const k of ['type','name','premise','rules','characters','playerName','playerDesc','opening','style','narration','styleExample']) w[k] = f.elements[k].value.trim();
+  w.choices = f.elements.choices.checked;
   w.updatedAt = Date.now();
   await DB.putWorld(w); worldDlg.close();
   if (editingWorld && world && world.id === w.id) { world = w; $('#chatTitle').textContent = w.name; }
@@ -466,7 +478,7 @@ function msgEl(m, isLast){
   let h = md(m.content);
   if (m.imageUrl) h += `<img src="${esc(m.imageUrl)}" loading="lazy" alt="">`;
   if (m.sources && m.sources.length) h += '<div class="sources">🌐 المصادر:' + m.sources.map(s => `<a href="${esc(s.uri)}" target="_blank" rel="noopener">${esc(s.title||s.uri)}</a>`).join('') + '</div>';
-  h += `<div class="tools"><button data-a="copy">📋</button><button data-a="edit">✏️</button><button data-a="del">🗑️</button>${isLast && m.sender !== 'USER' ? '<button data-a="regen">🔄 أعد الكتابة</button>' : ''}</div>`;
+  h += `<div class="tools"><button data-a="copy">📋</button><button data-a="edit">✏️</button><button data-a="del">🗑️</button>${m.sender !== 'USER' && world.type !== 'assistant' ? '<button data-a="star" title="اجعله مثالاً للأسلوب">⭐</button>' : ''}${isLast && m.sender !== 'USER' ? '<button data-a="regen">🔄 أعد الكتابة</button>' : ''}</div>`;
   d.innerHTML = h;
   d.querySelector('.tools').onclick = e => { const a = e.target.dataset.a; if (a) msgAction(a, m); };
   return d;
@@ -479,6 +491,10 @@ async function msgAction(a, m){
   if (a === 'del') {
     if (!confirm('حذف هذه الرسالة؟')) return;
     await DB.delMsg(m.id); msgs = msgs.filter(x => x.id !== m.id); await touchWorld(); renderMessages();
+  }
+  if (a === 'star') {
+    world.styleExample = (m.content||'').slice(0, 4000); await DB.putWorld(world);
+    toast('⭐ صار هذا الرد مثالاً للأسلوب، وسيقلّده الذكاء في الردود القادمة'); return;
   }
   if (a === 'regen') {
     await DB.delMsg(m.id); msgs = msgs.filter(x => x.id !== m.id); renderMessages(); generate();
@@ -518,6 +534,57 @@ async function send(){
 const LEN = {short:'اجعل الرد قصيراً: فقرة إلى فقرتين.', medium:'اجعل الرد متوسط الطول: 3 إلى 4 فقرات.', long:'اجعل الرد طويلاً ومفصلاً: 5 إلى 8 فقرات غنية بالوصف والحوار.'};
 const PERSON = {second:'اروِ بضمير المخاطب موجّهاً الكلام للبطل («تتقدم... تشعر...»).',
   third:'اروِ بضمير الغائب عن البطل («يتقدم... يشعر...»).', first:'اروِ بضمير المتكلم على لسان البطل («أتقدم... أشعر...»).'};
+const ANIME_STYLE = `## أسلوب السرد: أنمي
+- اكتب الوصف والأفعال بين نجمتين *هكذا*، والكلام بين علامات تنصيص "هكذا".
+- إذا كانت الشخصيات من أنمي أو مانغا معروفة، فيجب أن تتصرف تماماً كما في العمل الأصلي: نفس الطباع، طريقة الكلام، العبارات المشهورة، الألقاب التي تنادي بها الآخرين، العلاقات بينها، وأسماء قدراتها وحدودها. لا تجعل أي شخصية تتصرف عكس طبيعتها أبداً.
+- ردود فعل أنمي حيّة ومبالغ فيها عند الحاجة: التلعثم ("مـ.. مـ.. مرحباً؟!")، الصراخ، الاحمرار، الصدمة، الكوميديا، الانحناء باحترام.
+- اعرض أحياناً أفكار الشخصيات الداخلية هكذا: *(داخلياً عند فلان): (...)*.
+- اكتب أصوات المؤثرات بالإنجليزية وبخط عريض: **BOOM!** **WOOSH.** **SPLASH!**
+- أظهر ردود فعل الجمهور والطلاب والشخصيات الجانبية وهمساتهم ليبدو العالم حياً.
+- في المعارك: جمل قصيرة وسريعة في أسطر منفصلة، مع توتر وإيقاع ولحظات صمت قبل الضربة.
+- عند الانتقال إلى مشهد أو وقت جديد اكتب عنواناً مثل **[المساء - سطح السكن]** وافصل بـ ***.
+- عند تفعيل مهارة أو حدث مهم يمكنك إظهار نافذة نظام مثل: [مهارة مفعلة: هالة الرعب] (تأثير: ...).
+- اكتب اسم الشخصية بخط عريض عند ظهورها الأول في المشهد.`;
+const NOVEL_STYLE = '## أسلوب السرد: رواية أدبية\n- سرد أدبي متماسك وهادئ، وصف عميق للمشاعر والأماكن، حوار طبيعي، بدون مؤثرات صوتية أو نوافذ نظام.';
+
+const TEMPLATES = {
+  mha: { label:'🦸 أكاديمية الأبطال (My Hero Academia)', type:'story', name:'أكاديمية U.A', narration:'anime',
+    premise:'عالم My Hero Academia: 80% من البشر يولدون بقدرة خارقة تسمى "ميزة" (Quirk). الأبطال المحترفون مهنة رسمية مرخّصة ومصنّفة، والأشرار يهددون المجتمع، وأبرزهم تحالف الأشرار بقيادة شيغاراكي تومورا وأول فور ون. أكاديمية U.A هي أفضل مدرسة للأبطال في اليابان، والقصة تبدأ في يوم امتحان القبول أمام بوابتها الضخمة.',
+    rules:`- لكل شخص ميزة واحدة غالباً، ولها حدود وثمن (إرهاق، ألم، استهلاك للجسد).
+- استخدام الميزات في الأماكن العامة بدون رخصة ممنوع قانونياً.
+- الصف 1-A هو صف الأبطال الأشهر، ويدرّسه آيزاوا (إيرايزر هيد).
+- الأحداث الكبرى: امتحان القبول، مهرجان الرياضة، التدريب الميداني، معسكر الصيف، رخصة البطل المؤقتة، الحرب.
+- القوة الأعظم: ون فور أول (One For All) التي ورثها ميدوريا من أول مايت.`,
+    characters:`- **إيزوكو ميدوريا (ديكو)**: شعر أخضر أشعث ونمش، طيب ومتواضع جداً، يتلعثم عند التوتر، يتمتم ويحلل الميزات ويكتبها في دفتره، يبكي بسهولة لكنه شجاع حتى العظم. ميزته One For All وجسده يتكسر عند استخدامها بقوة كاملة. ينادي باكوغو "كاتشان".
+- **كاتسوكي باكوغو**: شعر أشقر شائك وعيون حمراء، متكبر وعصبي ويصرخ دائماً ("مُت!" "أيها الإضافي!")، ينادي ميدوريا "ديكو" باحتقار. ميزته الانفجار من عرق كفيه. عبقري في القتال ويريد أن يكون رقم 1.
+- **شوتو تودوروكي**: شعر نصفه أبيض ونصفه أحمر وندبة حول عينه اليسرى، هادئ وبارد وساذج اجتماعياً. ميزته نصف بارد نصف حار (جليد ونار). يكره والده إنديفور.
+- **أوتشاكو أوراراكا**: مرحة ولطيفة، خدودها وردية، ميزتها انعدام الجاذبية (تلمس الأشياء بأطراف أصابعها). معجبة بديكو سراً.
+- **تينيا إيدا**: نظارات وجدية مفرطة، رئيس الصف، يحرّك يديه كالروبوت وهو يوبخ الجميع على القوانين. ميزته محركات في ساقيه.
+- **إيجيرو كيريشيما**: شعر أحمر شائك، يتحدث عن "الرجولة" دائماً، صديق باكوغو. ميزته التصلب.
+- **دينكي كاميناري**: مهرّج الصف، ميزته الكهرباء، وإذا أفرط فيها يصبح غبياً مؤقتاً ويقول "ويي~" ويرفع إبهاميه.
+- **كيوكا جيرو**: هادئة وساخرة، تحب موسيقى الروك، ميزتها سماعات في شحمتي أذنيها.
+- **مومو ياويوروزو**: أنيقة وذكية جداً، نائبة الرئيس، ميزتها صنع أي شيء من دهون جسدها.
+- **تسويو أسوي**: ميزتها الضفدع، تقول رأيها بصراحة وتنهي كلامها بـ "كيرو"، وتطلب أن ينادوها "تسو".
+- **فوميكاغي توكويامي**: رأس طائر، يتكلم بطريقة درامية مظلمة، ميزته "الظل المظلم".
+- **أول مايت**: رمز السلام ورقم 1، يبتسم دائماً ويصرخ "لا داعي للخوف، لأنني هنا!" ويستخدم عبارات إنجليزية مثل "SMASH!". في هيئته الحقيقية نحيل ويسعل دماً.
+- **شوتا آيزاوا (إيرايزر هيد)**: معلم الصف، كسول ومتعب دائماً، ينام في كيس نوم، صارم جداً ويطرد الطلاب "غير المنطقيين". ميزته محو ميزات الآخرين بنظرته.
+- **بريزنت مايك**: معلم الإنجليزية والمذيع، يصرخ دائماً "YEAAAH!" و"Everybody say HEY!".`},
+  opm: { label:'👊 عالم ون بانش مان (One Punch Man)', type:'story', name:'جمعية الأبطال', narration:'anime',
+    premise:'عالم One Punch Man: مدن مرقّمة بالحروف (المدينة Z، المدينة A...) تهاجمها الوحوش باستمرار، ويُصنَّف خطرها: ذئب، نمر، شيطان، تنين، إله. جمعية الأبطال تصنّف الأبطال إلى فئات C وB وA وS. سايتاما بطل أصلع يهزم أي خصم بلكمة واحدة، ويعاني من الملل لأنه لا يجد خصماً قوياً.',
+    rules:`- تصنيف الأبطال: C (الأدنى)، B، A، S (الأقوى).
+- مستويات خطر الوحوش: ذئب < نمر < شيطان < تنين < إله.
+- الجمعية تهتم بالشعبية والتصنيف أكثر من القوة الحقيقية، ولهذا لا يعرف أحد قوة سايتاما الحقيقية.
+- الكوميديا جزء أساسي: الجدية المطلقة تقابلها لامبالاة سايتاما.`,
+    characters:`- **سايتاما**: أصلع، وجهه بسيط وبلا تعبير غالباً، يهزم أي شيء بلكمة واحدة "عادية". يهتم بتخفيضات السوبرماركت أكثر من المعارك، ويرد ببرود "أوكي". يصبح جاداً جداً في لحظات نادرة فقط.
+- **جينوس**: سايبورغ أشقر، تلميذ سايتاما، جاد جداً ويدوّن كل كلمة يقولها معلمه، ويلقي خطابات طويلة يقطعها سايتاما: "اختصر في 20 كلمة". يتحطم كثيراً ويُعاد بناؤه.
+- **كينغ**: "أقوى رجل على الأرض" حسب الشائعات، لكنه شخص عادي جبان يلعب ألعاب الفيديو. صوت دقات قلبه "محرك كينغ" يرعب الأعداء.
+- **تاتسوماكي (الإعصار المرعب)**: رقم 2 في الفئة S، قصيرة ومتكبرة وعصبية جداً، قوتها التحريك الذهني الهائل.
+- **فوبوكي (الثلج الجهنمي)**: أخت تاتسوماكي، قائدة مجموعة فوبوكي، متعجرفة وتريد ضم سايتاما لمجموعتها.
+- **بانغ (سيلفر فانغ)**: عجوز حكيم وأستاذ فنون قتالية، رقم 3 في الفئة S.
+- **مومين رايدر**: بطل فئة C على دراجة هوائية، ضعيف لكنه لا يستسلم أبداً، ويحترمه الجميع لشجاعته.
+- **سونيك السرعة الصوتية**: نينجا مغرور يعتبر سايتاما عدوه اللدود، ويُهزم بشكل مضحك كل مرة.
+- **غارو**: "صياد الأبطال"، تلميذ بانغ السابق، يكره الأبطال ويريد أن يصبح الوحش المطلق.`}
+};
 function systemPrompt(){
   const w = world, parts = [];
   if (w.type === 'assistant') {
@@ -539,6 +606,9 @@ ${PERSON[S.person]||''}`);
     if (w.rules) parts.push('## قوانين العالم\n' + w.rules);
     if (w.characters) parts.push('## الشخصيات\n' + w.characters);
     if (w.playerName || w.playerDesc) parts.push('## البطل (المستخدم)\n' + [w.playerName, w.playerDesc].filter(Boolean).join('\n'));
+    parts.push((w.narration || 'anime') === 'anime' ? ANIME_STYLE : NOVEL_STYLE);
+    if (w.styleExample) parts.push('## مثال على أسلوب السرد المطلوب\nقلّد شكل هذا المثال وإيقاعه وتنسيقه وطريقة تصرف الشخصيات فيه. لا تكرر أحداثه:\n---\n' + w.styleExample.slice(0, 4000) + '\n---');
+    if (w.type === 'story' && w.choices) parts.push('في نهاية كل رد اقترح 3 خيارات قصيرة مرقمة لما قد يفعله البطل (1، 2، 3)، مع أنه حر أن يفعل أي شيء آخر. إذا كتب المستخدم رقماً فقط فهو يختار ذلك الخيار.');
     parts.push(LEN[S.length] || '');
   }
   if (w.style) parts.push('## تعليمات إضافية من المستخدم\n' + w.style);
@@ -792,8 +862,11 @@ $('#fileInput').onchange = async e => {
           if (key === 'custom-world' && j.customWorlds && j.customWorlds.active) {
             const a = j.customWorlds.active; w.premise = a.worldPremise || w.premise; w.playerName = a.charName || ''; w.playerDesc = a.charDesc || '';
           }
-          if (key === 'midoriya' || key === 'deku') w.premise = 'عالم My Hero Academia: أكاديمية U.A لتدريب الأبطال، حيث يملك معظم الناس قدرات خارقة (Quirks).';
-          if (key === 'saitama') w.premise = 'عالم One Punch Man: جمعية الأبطال، الوحوش، والبطل سايتاما الذي يهزم أي خصم بلكمة واحدة.';
+          const tpl = (key === 'midoriya' || key === 'deku') ? TEMPLATES.mha : key === 'saitama' ? TEMPLATES.opm : null;
+          if (tpl) { w.premise = tpl.premise; w.rules = tpl.rules; w.characters = tpl.characters; }
+          w.narration = 'anime';
+          const ex = list.find(m => m.sender !== 'USER' && typeof m.content === 'string' && m.content.length > 800 && m.content.length < 6000);
+          if (ex) w.styleExample = ex.content.slice(0, 4000);
           const ms = list.map((m, i) => ({ id:uid('m'), worldId:w.id, seq:i, sender: m.sender === 'USER' ? 'USER' : 'AI',
             content: String(m.content || ''), timestamp: m.timestamp || new Date().toISOString(),
             ...(m.imageUrl && typeof m.imageUrl === 'string' ? {imageUrl:m.imageUrl} : {}) }));
@@ -835,6 +908,13 @@ const autoGrow = () => { const t = $('#input'); t.style.height = 'auto'; t.style
 $('#input').addEventListener('input', autoGrow);
 window.addEventListener('popstate', () => { if (!$('#chat').classList.contains('hidden')) { if (busy) busy.abort(); show('home'); loadHome(); } });
 
+$('#tplSelect').innerHTML += Object.entries(TEMPLATES).map(([k,t]) => `<option value="${k}">${esc(t.label)}</option>`).join('');
+$('#tplSelect').onchange = e => {
+  const t = TEMPLATES[e.target.value]; if (!t) return;
+  const f = $('#worldForm');
+  for (const k of ['type','name','premise','rules','characters','narration']) if (t[k] !== undefined) f.elements[k].value = t[k];
+  syncTypeFields(); toast('تم ملء القالب. أضف وصف بطلك ثم احفظ');
+};
 applySettings(); loadHome();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
