@@ -42,6 +42,7 @@ h1,h2,.disp{font-family:Lalezar,Rubik,Tajawal,sans-serif;font-weight:400;margin:
 .btn.alt{background:#f3e3c4;box-shadow:0 5px 0 #a98d62}
 .btn.ghost{background:#0000;color:var(--cream);box-shadow:none;text-decoration:underline}
 .btn:focus-visible,.lv:focus-visible,.who:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.langTop{position:absolute;top:10px;inset-inline-end:10px;min-height:44px;padding:6px 14px;border-radius:12px;background:#f3e3c4;color:#2a1a10;font-weight:800;font-size:16px;box-shadow:0 4px 0 #a98d62}
 .note{font-size:14px;color:#f0d6b0;margin-top:12px}
 
 /* level select */
@@ -125,7 +126,8 @@ input.in{font:inherit;font-size:28px;text-align:center;letter-spacing:6px;width:
 
 <!-- main menu -->
 <div class="screen" id="sMenu">
-  <div class="board">
+  <div class="board" style="position:relative">
+    <button class="langBtn langTop"></button>
     <h1 class="title" data-i="title"></h1>
     <div class="sub" data-i="sub"></div>
     <div class="duo"><img class="pic" src="yousif.jpg" alt="يوسف"><img class="pic" src="malika.jpg" alt="مليكة"></div>
@@ -134,7 +136,6 @@ input.in{font:inherit;font-size:28px;text-align:center;letter-spacing:6px;width:
       <button class="btn alt" id="mSolo" data-i="solo"></button>
     </div>
     <div class="note" data-i="menuNote"></div>
-    <div class="btns" style="margin-top:8px"><button class="btn ghost langBtn"></button></div>
   </div>
 </div>
 
@@ -194,8 +195,8 @@ input.in{font:inherit;font-size:28px;text-align:center;letter-spacing:6px;width:
 
 <div id="rot"><h2 class="title" style="font-size:36px" data-i="rot"></h2><div data-i="rotSub"></div></div>
 
-<script src="levels.js"></script>
+<script src="levels.js?v=3"></script>
 <script async src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="game.js"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>
