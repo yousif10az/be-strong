@@ -5,23 +5,55 @@ const T = 32, GRAV = 0.6, MAXFALL = 12, JUMP = 11.5, JUMP2 = 10.5, SPRING = 16.5
 const $ = id => document.getElementById(id);
 const cv = $('c'), cx = cv.getContext('2d');
 const IMG = { y: new Image(), m: new Image() }; IMG.y.src = 'yousif.jpg'; IMG.m.src = 'malika.jpg';
-const NAMES = { y: 'يوسف', m: 'مليكة' };
+const NAMES = { get y() { return t('y'); }, get m() { return t('m'); } };
 const other = k => (k === 'y' ? 'm' : 'y');
 const GATES = new Set(['P', 'Q', 'L', 'O', 'J']);
 const STATIC = new Set(['#', 'I']);
 const KCOL = { p: '#e0812b', q: '#2fa59c', l: '#9b59b6', j: '#d94f70' };
-const WORLDS = ['غابة الخريف', 'قمم الثلج', 'مدينة الفوانيس', 'العودة إلى البيت'];
-const ENDING = [
-  ['m', 'وصلنا... الكوخ الدافئ! والفانوس يضيء من جديد.'],
-  ['y', 'كل ورقة ذهبية جمعناها صارت نوراً فيه.'],
-  ['m', 'شكراً لأنك لم تتركني خلفك ولا مرة.'],
-  ['y', 'وشكراً لأنك كنتِ جناحي حين لم أستطع الطيران.'],
-  ['m', 'إلى المغامرة القادمة... معاً.']];
-
 // ---------- save ----------
 let save = { unlocked: 1, leaves: {}, sound: true };
 try { Object.assign(save, JSON.parse(localStorage.getItem('ym_save') || '{}')); } catch (e) {}
 const persist = () => { try { localStorage.setItem('ym_save', JSON.stringify(save)); } catch (e) {} };
+
+// ---------- languages ----------
+let lang = save.lang === 'ru' ? 'ru' : 'ar';
+const STR = {
+  ar: { title: 'يوسف ومليكة', y: 'يوسف', m: 'مليكة', sub: 'رحلة الخريف — مغامرة لشخصين', online: 'العب أونلاين معاً', solo: 'العب وحدك',
+    menuNote: 'أدر الهاتف بالعرض. في اللعب الفردي بدّل بين يوسف ومليكة بالزر الدائري.', onlineTitle: 'اللعب أونلاين', who: 'من ستكون؟',
+    host: 'أنشئ غرفة', codeNote: 'أرسل هذا الرمز لرفيقك:', joinNote: 'أو ادخل رمز غرفة رفيقك:', join: 'انضم', back: 'رجوع',
+    levels: 'المراحل', mainMenu: 'القائمة الرئيسية', pause: 'استراحة', resume: 'تابع', restart: 'أعد المرحلة', next: 'المرحلة التالية',
+    rot: 'أدر الهاتف', rotSub: 'اللعبة تعمل بالعرض', more: 'اضغط للمتابعة',
+    worlds: ['غابة الخريف', 'قمم الثلج', 'مدينة الفوانيس', 'العودة إلى البيت'],
+    ending: ['وصلنا... الكوخ الدافئ! والفانوس يضيء من جديد.', 'كل ورقة ذهبية جمعناها صارت نوراً فيه.', 'شكراً لأنك لم تتركني خلفك ولا مرة.', 'وشكراً لأنك كنتِ جناحي حين لم أستطع الطيران.', 'إلى المغامرة القادمة... معاً.'],
+    lever: 'اضغط زر القوة لتشغيل الرافعة', key: 'حصلتما على مفتاح!', conn: n => 'متصل مع ' + n, noconn: n => 'غير متصل — ' + n,
+    power: 'قوة', use: 'شغّل', guestWait: 'رفيقك يختار المرحلة... انتظر قليلاً', playingAs: (a, b) => 'أنت تلعب بدور ' + a + ' مع ' + b, pick: 'اختر مرحلة',
+    end: 'النهاية — وصلتما إلى البيت!', well: 'أحسنتما!', got: n => 'جمعتما ' + n + ' من 3 أوراق ذهبية', waitNext: 'بانتظار رفيقك ليبدأ المرحلة التالية...',
+    contOnline: ' — (اللعبة مستمرة عند رفيقك)', sound: on => 'الصوت: ' + (on ? 'يعمل' : 'مطفأ'),
+    eUnavail: 'لم أجد هذه الغرفة. تأكد من الرمز وأن رفيقك ما زال في شاشة الغرفة.', eNet: 'تعذر الاتصال بخادم اللعب. تأكد من الإنترنت وحاول مرة أخرى.',
+    eBrowser: 'هذا المتصفح لا يدعم اللعب أونلاين. جرّب Chrome أو Safari.', eDef: 'حدث خطأ في الاتصال، حاول مرة أخرى.',
+    eLib: 'تعذر تحميل مكتبة الاتصال. تأكد من الإنترنت ثم أعد فتح الصفحة.', creating: 'جارٍ إنشاء الغرفة...', waitJoin: n => 'بانتظار انضمام ' + n + '...',
+    code4: 'الرمز من 4 خانات.', connecting: 'جارٍ الاتصال...', slow: 'الاتصال بطيء أو لم ينجح... تأكد من الرمز، أو جرّبا شبكة Wi-Fi.',
+    connected: n => 'اتصلت مع ' + n + '!', discPlay: 'انقطع الاتصال — أكمِل وحدك وبدّل بين الشخصيتين', disc: 'انقطع الاتصال' },
+  ru: { title: 'Юсиф и Малика', y: 'Юсиф', m: 'Малика', sub: 'Осеннее путешествие — приключение для двоих', online: 'Играть онлайн вдвоём', solo: 'Играть одному',
+    menuNote: 'Поверните телефон горизонтально. В одиночной игре переключайтесь между Юсифом и Маликой круглой кнопкой.', onlineTitle: 'Игра онлайн', who: 'Кем ты будешь?',
+    host: 'Создать комнату', codeNote: 'Отправь этот код другу:', joinNote: 'Или введи код комнаты друга:', join: 'Войти', back: 'Назад',
+    levels: 'Уровни', mainMenu: 'Главное меню', pause: 'Пауза', resume: 'Продолжить', restart: 'Заново', next: 'Следующий уровень',
+    rot: 'Поверните телефон', rotSub: 'Игра работает в горизонтальном режиме', more: 'Нажми, чтобы продолжить',
+    worlds: ['Осенний лес', 'Снежные вершины', 'Город фонарей', 'Возвращение домой'],
+    ending: ['Мы дошли... тёплый домик! И фонарь снова светит.', 'Каждый золотой лист, что мы собрали, стал в нём светом.', 'Спасибо, что ни разу не оставил меня позади.', 'А тебе спасибо, что была моими крыльями, когда я не мог летать.', 'До следующего приключения... вместе.'],
+    lever: 'Нажми кнопку силы, чтобы включить рычаг', key: 'Вы нашли ключ!', conn: n => 'На связи: ' + n, noconn: n => 'Нет связи — ' + n,
+    power: 'Сила', use: 'Рычаг', guestWait: 'Друг выбирает уровень... подожди немного', playingAs: (a, b) => 'Ты играешь за: ' + a + '. Вместе с тобой: ' + b, pick: 'Выбери уровень',
+    end: 'Конец — вы дома!', well: 'Молодцы!', got: n => 'Собрано ' + n + ' из 3 золотых листьев', waitNext: 'Ждём, пока друг начнёт следующий уровень...',
+    contOnline: ' — (у друга игра продолжается)', sound: on => 'Звук: ' + (on ? 'вкл' : 'выкл'),
+    eUnavail: 'Комната не найдена. Проверь код и что друг всё ещё на экране комнаты.', eNet: 'Не удалось подключиться к игровому серверу. Проверь интернет и попробуй снова.',
+    eBrowser: 'Этот браузер не поддерживает игру онлайн. Попробуй Chrome или Safari.', eDef: 'Ошибка соединения, попробуй ещё раз.',
+    eLib: 'Не удалось загрузить модуль связи. Проверь интернет и открой страницу заново.', creating: 'Создаём комнату...', waitJoin: n => 'Ждём, когда войдёт ' + n + '...',
+    code4: 'Код состоит из 4 символов.', connecting: 'Подключение...', slow: 'Соединение медленное или не удалось... Проверь код или попробуйте Wi-Fi.',
+    connected: n => 'Вы подключены: ' + n + '!', discPlay: 'Связь потеряна — продолжай один и переключайся между героями', disc: 'Связь потеряна' } };
+const t = (k, ...a) => { const v = STR[lang][k] ?? STR.ar[k]; return typeof v === 'function' ? v(...a) : v; };
+const loc = (d, k) => (lang === 'ru' && d.ru ? d.ru[k] : d[k]);
+const introOf = d => (lang === 'ru' && d.ru ? d.intro.map((x, i) => [x[0], d.ru.intro[i]]) : d.intro);
+const ENDING_WHO = ['m', 'y', 'm', 'y', 'm'];
 
 // ---------- sound ----------
 let ac = null;
@@ -148,7 +180,7 @@ function loadLevel(n) {
       case 'K': lv.keys.push({ id: lv.keys.length, x: cxp, y: r * T + T / 2 }); break;
       case 'S': lv.cps.push({ id: lv.cps.length, x: cxp, y: foot }); break;
       case 'E': lv.exit = { x: cxp, y: foot }; break;
-      case '?': lv.signs.push({ x: cxp, y: foot, text: d.signs[si++] || '' }); break;
+      case '?': lv.signs.push({ x: cxp, y: foot, i: si++ }); break;
       case 'l': case 'j': lv.levers.push({ x: cxp, y: foot, k: ch }); break;
       case 'p': case 'q': lv.plates.push({ x: c * T + 2, y: foot - 5, w: T - 4, h: 5, k: ch, down: false }); break;
       default: clear = false;
@@ -177,11 +209,11 @@ function startLevel(n, opts = {}) {
   showScreen(null); paused = false;
   $('hud').classList.remove('hide'); $('pad').classList.remove('hide');
   $('bS').classList.toggle('hide', mode === 'online');
-  $('hName').textContent = (n + 1) + ' · ' + L.d.name;
+  $('hName').textContent = (n + 1) + ' · ' + loc(L.d, 'name');
   $('hKeys').classList.toggle('hide', L.keys.length === 0);
   updHud(); updPadLabels();
   if (mode === 'online' && net && !opts.remote) send({ t: 'go', n });
-  showDialog(L.d.intro, () => toast(L.d.mission, 2600));
+  showDialog(introOf(L.d), () => toast(loc(L.d, 'mission'), 2600));
 }
 
 function respawn(p) {
@@ -356,13 +388,13 @@ function interact(p) {
 }
 
 function signHint() {
-  const p = P[me()]; let t = '';
+  const p = P[me()]; let tx = '';
   if (p && !p.dead) {
     const cxp = p.x + p.w / 2;
-    for (const s of L.signs) if (Math.abs(s.x - cxp) < 40 && Math.abs(s.y - (p.y + p.h)) < 50) t = s.text;
-    if (!t) for (const v of L.levers) if (Math.abs(v.x - cxp) < 30 && Math.abs(v.y - (p.y + p.h)) < 24) t = 'اضغط زر القوة لتشغيل الرافعة';
+    for (const s of L.signs) if (Math.abs(s.x - cxp) < 40 && Math.abs(s.y - (p.y + p.h)) < 50) tx = loc(L.d, 'signs')[s.i] || '';
+    if (!tx) for (const v of L.levers) if (Math.abs(v.x - cxp) < 30 && Math.abs(v.y - (p.y + p.h)) < 24) tx = t('lever');
   }
-  if (t !== hintText) { hintText = t; $('hint').textContent = t; $('hint').classList.toggle('hide', !t); }
+  if (tx !== hintText) { hintText = tx; $('hint').textContent = tx; $('hint').classList.toggle('hide', !tx); }
 }
 
 function updateWorld() {
@@ -431,7 +463,7 @@ function applyEv(ev) {
   if (!L || ev.n !== L.n) return;
   switch (ev.t) {
     case 'leaf': { if (L.got.has(ev.id)) return; L.got.add(ev.id); const l = L.leaves[ev.id]; burst(l.x, l.y, '#f6c35a', 18, 3); sfx('leaf'); break; }
-    case 'key': { if (L.keyGot.has(ev.id)) return; L.keyGot.add(ev.id); L.keyN++; const k = L.keys[ev.id]; burst(k.x, k.y, '#f6c35a', 14, 3); sfx('key'); toast('حصلتما على مفتاح!', 1400); break; }
+    case 'key': { if (L.keyGot.has(ev.id)) return; L.keyGot.add(ev.id); L.keyN++; const k = L.keys[ev.id]; burst(k.x, k.y, '#f6c35a', 14, 3); sfx('key'); toast(t('key'), 1400); break; }
     case 'door': {
       if (!ev.cells.length || !ev.cells.every(([c, r]) => tileAt(c, r) === 'D')) return;
       for (const [c, r] of ev.cells) { L.grid[r][c] = '.'; burst(c * T + 16, r * T + 16, '#8a8f9c', 4, 2); }
@@ -456,7 +488,7 @@ function finishLevel() {
   save.unlocked = Math.max(save.unlocked, Math.min(n + 2, LEVELS.length)); persist();
   for (let i = 0; i < 40; i++) parts.push({ x: L.exit.x + (Math.random() - .5) * 60, y: L.exit.y - 40, vx: (Math.random() - .5) * 5, vy: -Math.random() * 6 - 2, life: 80, c: ['#f6c35a', '#e0812b', '#c9472b'][i % 3], s: 4, g: 0.12 });
   setTimeout(() => {
-    if (n === LEVELS.length - 1) showDialog(ENDING, () => showWin(n, got));
+    if (n === LEVELS.length - 1) showDialog(ENDING_WHO.map((k, i) => [k, t('ending')[i]]), () => showWin(n, got));
     else showWin(n, got);
   }, 900);
 }
@@ -836,12 +868,12 @@ function updHud() {
   $('hLeaves').innerHTML = L.leaves.map(l => '<span class="lf' + (L.got.has(l.id) ? ' on' : '') + '"></span>').join('');
   $('hKeyN').textContent = L.keyN;
   const n = $('hNet');
-  if (mode === 'online' && net) { n.classList.remove('hide'); n.textContent = (net.open ? 'متصل مع ' : 'غير متصل — ') + NAMES[other(net.me)]; }
+  if (mode === 'online' && net) { n.classList.remove('hide'); n.textContent = t(net.open ? 'conn' : 'noconn', NAMES[other(net.me)]); }
   else n.classList.add('hide');
 }
 function updPadLabels() {
   const k = me();
-  $('bA').textContent = k === 'y' ? 'قوة' : 'شغّل';
+  $('bA').textContent = t(k === 'y' ? 'power' : 'use');
   $('bSimg').src = k === 'y' ? 'malika.jpg' : 'yousif.jpg';
 }
 
@@ -868,12 +900,12 @@ function showLevels() {
   document.body.classList.remove('playing');
   $('hud').classList.add('hide'); $('pad').classList.add('hide'); $('hint').classList.add('hide');
   const guest = mode === 'online' && net && !net.host;
-  $('lSub').textContent = guest ? 'رفيقك يختار المرحلة... انتظر قليلاً' : mode === 'online' ? 'أنت تلعب بدور ' + NAMES[net.me] + ' مع ' + NAMES[other(net.me)] : 'اختر مرحلة';
+  $('lSub').textContent = guest ? t('guestWait') : mode === 'online' ? t('playingAs', NAMES[net.me], NAMES[other(net.me)]) : t('pick');
   const groups = {};
   LEVELS.forEach((l, i) => { (groups[l.world] = groups[l.world] || []).push(i); });
-  $('lList').innerHTML = Object.keys(groups).map(w => '<div><div class="wname">' + WORLDS[w] + '</div><div class="lvs">' +
+  $('lList').innerHTML = Object.keys(groups).map(w => '<div><div class="wname">' + t('worlds')[w] + '</div><div class="lvs">' +
     groups[w].map(i => { const lock = guest || i >= save.unlocked, got = save.leaves[i] || 0;
-      return '<button class="lv" data-n="' + i + '"' + (lock ? ' disabled' : '') + '><b>' + (i + 1) + '</b>' + LEVELS[i].name + '<span class="st">' + [0, 1, 2].map(j => '<span class="lf' + (j < got ? ' on' : '') + '"></span>').join('') + '</span></button>'; }).join('') + '</div></div>').join('');
+      return '<button class="lv" data-n="' + i + '"' + (lock ? ' disabled' : '') + '><b>' + (i + 1) + '</b>' + loc(LEVELS[i], 'name') + '<span class="st">' + [0, 1, 2].map(j => '<span class="lf' + (j < got ? ' on' : '') + '"></span>').join('') + '</span></button>'; }).join('') + '</div></div>').join('');
   showScreen('sLevels');
 }
 $('lList').addEventListener('click', e => { const b = e.target.closest('.lv'); if (!b || b.disabled) return; sfx('tap'); goFull(); startLevel(+b.dataset.n); });
@@ -883,12 +915,12 @@ function showWin(n, got) {
   document.body.classList.remove('playing');
   $('hud').classList.add('hide'); $('pad').classList.add('hide'); $('hint').classList.add('hide');
   const lastLv = n === LEVELS.length - 1, guest = mode === 'online' && net && !net.host;
-  $('wTitle').textContent = lastLv ? 'النهاية — وصلتما إلى البيت!' : 'أحسنتما!';
-  $('wText').textContent = 'جمعتما ' + got + ' من 3 أوراق ذهبية';
+  $('wTitle').textContent = t(lastLv ? 'end' : 'well');
+  $('wText').textContent = t('got', got);
   $('wLeaves').innerHTML = leafIcons(got);
   $('wNext').classList.toggle('hide', lastLv || guest);
   $('wLevels').classList.toggle('hide', guest);
-  $('wWait').textContent = guest ? 'بانتظار رفيقك ليبدأ المرحلة التالية...' : '';
+  $('wWait').textContent = guest ? t('waitNext') : '';
   showScreen('sWin');
 }
 $('wNext').onclick = () => { sfx('tap'); startLevel(L.n + 1); };
@@ -898,9 +930,9 @@ function togglePause() {
   if (state !== 'play') return;
   paused = !paused;
   if (paused) {
-    $('pMission').textContent = L.d.mission + (mode === 'online' ? ' — (اللعبة مستمرة عند رفيقك)' : '');
+    $('pMission').textContent = loc(L.d, 'mission') + (mode === 'online' ? t('contOnline') : '');
     $('pLevels').classList.toggle('hide', mode === 'online' && net && !net.host);
-    $('pSound').textContent = 'الصوت: ' + (save.sound ? 'يعمل' : 'مطفأ');
+    $('pSound').textContent = t('sound', save.sound);
     showScreen('sPause');
   } else showScreen(null);
 }
@@ -908,7 +940,7 @@ $('bPause').onclick = () => { sfx('tap'); togglePause(); };
 $('pResume').onclick = () => { sfx('tap'); togglePause(); };
 $('pRestart').onclick = () => { sfx('tap'); paused = false; startLevel(L.n); };
 $('pLevels').onclick = () => { sfx('tap'); paused = false; if (mode === 'online') send({ t: 'menu' }); showLevels(); };
-$('pSound').onclick = () => { save.sound = !save.sound; persist(); $('pSound').textContent = 'الصوت: ' + (save.sound ? 'يعمل' : 'مطفأ'); sfx('tap'); };
+$('pSound').onclick = () => { save.sound = !save.sound; persist(); $('pSound').textContent = t('sound', save.sound); sfx('tap'); };
 
 function goFull() {
   try {
@@ -940,10 +972,10 @@ const send = m => { try { if (net && net.conn && net.open) net.conn.send(m); } c
 function genCode() { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function errText(err) {
   switch (err && err.type) {
-    case 'peer-unavailable': return 'لم أجد هذه الغرفة. تأكد من الرمز وأن رفيقك ما زال في شاشة الغرفة.';
-    case 'network': case 'server-error': case 'socket-error': case 'socket-closed': return 'تعذر الاتصال بخادم اللعب. تأكد من الإنترنت وحاول مرة أخرى.';
-    case 'browser-incompatible': return 'هذا المتصفح لا يدعم اللعب أونلاين. جرّب Chrome أو Safari.';
-    default: return 'حدث خطأ في الاتصال، حاول مرة أخرى.';
+    case 'peer-unavailable': return t('eUnavail');
+    case 'network': case 'server-error': case 'socket-error': case 'socket-closed': return t('eNet');
+    case 'browser-incompatible': return t('eBrowser');
+    default: return t('eDef');
   }
 }
 function leaveOnline() {
@@ -953,28 +985,28 @@ function leaveOnline() {
   try { n.peer && n.peer.destroy(); } catch (e) {}
 }
 function netHost() {
-  if (!window.Peer) return status('تعذر تحميل مكتبة الاتصال. تأكد من الإنترنت ثم أعد فتح الصفحة.');
+  if (!window.Peer) return status(t('eLib'));
   leaveOnline();
   const code = genCode(), peer = new Peer(PREFIX + code, { config: ICE, debug: 0 });
   net = { peer, host: true, me: chosen, conn: null, open: false, code };
-  status('جارٍ إنشاء الغرفة...');
-  peer.on('open', () => { $('oCode').textContent = code; $('oCodeBox').classList.remove('hide'); status('بانتظار انضمام ' + NAMES[other(chosen)] + '...'); });
+  status(t('creating'));
+  peer.on('open', () => { $('oCode').textContent = code; $('oCodeBox').classList.remove('hide'); status(t('waitJoin', NAMES[other(chosen)])); });
   peer.on('connection', conn => { if (!net || net.peer !== peer || net.conn) { conn.close(); return; } setupConn(conn); });
   peer.on('error', err => { if (err.type === 'unavailable-id') { netHost(); } else status(errText(err)); });
   peer.on('disconnected', () => { try { if (net && net.peer === peer && !net.open) peer.reconnect(); } catch (e) {} });
 }
 function netJoin(code) {
-  if (!window.Peer) return status('تعذر تحميل مكتبة الاتصال. تأكد من الإنترنت ثم أعد فتح الصفحة.');
+  if (!window.Peer) return status(t('eLib'));
   code = code.trim().toUpperCase();
-  if (code.length !== 4) return status('الرمز من 4 خانات.');
+  if (code.length !== 4) return status(t('code4'));
   leaveOnline();
   const peer = new Peer({ config: ICE, debug: 0 });
   net = { peer, host: false, me: null, conn: null, open: false };
-  status('جارٍ الاتصال...');
+  status(t('connecting'));
   peer.on('open', () => {
     const conn = peer.connect(PREFIX + code, { reliable: true });
     setupConn(conn);
-    setTimeout(() => { if (net && net.peer === peer && !net.open) status('الاتصال بطيء أو لم ينجح... تأكد من الرمز، أو جرّبا شبكة Wi-Fi.'); }, 15000);
+    setTimeout(() => { if (net && net.peer === peer && !net.open) status(t('slow')); }, 15000);
   });
   peer.on('error', err => status(errText(err)));
 }
@@ -992,7 +1024,7 @@ function setupConn(conn) {
 }
 function onConnected() {
   mode = 'online'; sfx('cp');
-  toast('اتصلت مع ' + NAMES[other(net.me)] + '!', 2000);
+  toast(t('connected', NAMES[other(net.me)]), 2000);
   goFull(); showLevels();
 }
 function onDisc() {
@@ -1000,8 +1032,8 @@ function onDisc() {
   leaveOnline();
   if (mode !== 'online') return;
   mode = 'solo'; active = P.y && P.m ? me() : 'y';
-  if (state === 'play') { toast('انقطع الاتصال — أكمِل وحدك وبدّل بين الشخصيتين', 3200); $('bS').classList.remove('hide'); }
-  else toast('انقطع الاتصال', 2500);
+  if (state === 'play') { toast(t('discPlay'), 3200); $('bS').classList.remove('hide'); }
+  else toast(t('disc'), 2500);
   if (state !== 'play') toMenu();
   updHud();
 }
@@ -1032,7 +1064,21 @@ $('oJoin').onclick = () => { sfx('tap'); netJoin($('oIn').value); };
 $('oIn').addEventListener('keydown', e => { if (e.key === 'Enter') netJoin($('oIn').value); e.stopPropagation(); });
 $('oBack').onclick = () => { sfx('tap'); leaveOnline(); $('oCodeBox').classList.add('hide'); status(''); showScreen('sMenu'); };
 
+// ---------- language switch ----------
+function applyLang() {
+  const h = document.documentElement;
+  h.lang = lang; h.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = t('title');
+  document.querySelectorAll('[data-i]').forEach(el => { el.textContent = t(el.dataset.i); });
+  document.querySelectorAll('.langBtn').forEach(b => { b.textContent = lang === 'ar' ? 'Русский' : 'العربية'; });
+  $('pSound').textContent = t('sound', save.sound);
+  if (L && state !== 'demo') { $('hName').textContent = (L.n + 1) + ' · ' + loc(L.d, 'name'); updPadLabels(); updHud(); hintText = null; }
+  if (paused) $('pMission').textContent = loc(L.d, 'mission') + (mode === 'online' ? t('contOnline') : '');
+  if (!$('sLevels').classList.contains('hide')) showLevels();
+}
+document.querySelectorAll('.langBtn').forEach(b => b.onclick = () => { sfx('tap'); lang = lang === 'ar' ? 'ru' : 'ar'; save.lang = lang; persist(); applyLang(); });
+
 // ---------- boot ----------
+applyLang();
 addEventListener('resize', resize);
 resize();
 toMenu();
