@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a1a10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>يوسف ومليكة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: warm, playful, tender — a picture-book adventure for two.
+IDEA: the autumn cabin from their portraits: wood, golden leaves, lantern light.
+PICTURE: the live game canvas fills the screen; menus are wooden boards over it.
+COLOUR and TYPE: deep walnut #2a1a10, maple orange #e0812b, leaf gold #f6c35a, snow white; Lalezar + Tajawal.
+LAYOUT: full-bleed canvas, touch pads in the bottom corners, HUD in the top strip.
+*/
+:root{--wood:#2a1a10;--wood2:#3d2616;--plank:#5a3a22;--gold:#f6c35a;--orange:#e0812b;--cream:#fff4df;--ink:#2a1a10}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--wood);color:var(--cream);font:16px/1.5 Tajawal,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block}
+.hide{display:none!important}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+h1,h2,.disp{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;margin:0;line-height:1.05}
+
+/* screens */
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 40%,#0000 0,#1a0e06cc 75%);z-index:20;overflow:auto}
+.board{background:linear-gradient(#5a3a22,#462c19);border:3px solid #24160c;border-radius:18px;box-shadow:0 8px 0 #1c1008,0 18px 40px #0008,inset 0 2px 0 #7a5233;padding:20px clamp(16px,3vw,30px);width:min(720px,100%);max-height:100%;overflow:auto;text-align:center}
+.title{font-size:clamp(40px,8vw,72px);color:var(--gold);text-shadow:0 3px 0 #7a3c10,0 8px 20px #0007}
+.sub{font-size:clamp(18px,3vw,24px);color:#ffd9a8;margin-top:4px}
+.duo{display:flex;justify-content:center;gap:18px;margin:16px 0 18px}
+.pic{width:clamp(72px,14vw,110px);aspect-ratio:1;border-radius:50%;border:4px solid var(--gold);box-shadow:0 4px 0 #7a3c10;object-fit:cover;background:#3d2616}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn{min-height:48px;padding:10px 22px;border-radius:14px;background:var(--orange);color:#2a1206;font-weight:800;font-size:18px;box-shadow:0 5px 0 #8a4512;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8a4512}
+.btn.alt{background:#f3e3c4;box-shadow:0 5px 0 #a98d62}
+.btn.ghost{background:#0000;color:var(--cream);box-shadow:none;text-decoration:underline}
+.btn:focus-visible,.lv:focus-visible,.who:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.note{font-size:14px;color:#f0d6b0;margin-top:12px}
+
+/* level select */
+.worlds{display:grid;gap:12px;text-align:start;margin:12px 0}
+.wname{font-family:Lalezar,sans-serif;font-size:20px;color:var(--gold);margin-bottom:6px}
+.lvs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lv{min-height:64px;border-radius:12px;background:#f3e3c4;color:var(--ink);padding:6px;box-shadow:0 4px 0 #a98d62;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;line-height:1.2}
+.lv b{font-family:Lalezar,sans-serif;font-size:22px;font-weight:400}
+.lv[disabled]{opacity:.45}
+.lv .st{display:flex;gap:2px;margin-top:2px}
+.lf{width:13px;height:13px;display:inline-block;background:#0003;clip-path:polygon(50% 0,63% 30%,100% 25%,75% 55%,90% 90%,50% 75%,10% 90%,25% 55%,0 25%,37% 30%)}
+.lf.on{background:#e8a317}
+
+/* online */
+.whos{display:flex;gap:12px;justify-content:center;margin:12px 0}
+.who{background:#f3e3c4;color:var(--ink);border-radius:16px;padding:10px 14px;box-shadow:0 4px 0 #a98d62;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;border:3px solid transparent}
+.who.sel{border-color:var(--orange);background:#ffe9c2}
+.who img{width:64px;height:64px;border-radius:50%;object-fit:cover}
+.code{font-family:Lalezar,sans-serif;font-size:56px;letter-spacing:8px;color:var(--gold);direction:ltr}
+input.in{font:inherit;font-size:28px;text-align:center;letter-spacing:6px;width:180px;padding:8px;border-radius:12px;border:3px solid #24160c;background:var(--cream);color:var(--ink);direction:ltr;text-transform:uppercase}
+.status{min-height:24px;margin-top:10px;color:#ffe0b0}
+
+/* HUD */
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none;z-index:10;gap:8px}
+.chip{background:#2a1a10cc;border:2px solid #0006;border-radius:12px;padding:4px 10px;font-weight:800;display:flex;align-items:center;gap:6px;font-size:15px}
+#hud button{pointer-events:auto;min-width:44px;min-height:44px;border-radius:12px;background:#2a1a10cc;border:2px solid #0006;font-weight:800;font-size:15px;padding:0 10px}
+.hgrp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.key{width:16px;height:16px;border-radius:50%;border:4px solid var(--gold);display:inline-block;position:relative}
+#hint{position:fixed;top:60px;left:50%;transform:translateX(-50%);max-width:min(560px,90vw);background:#fff4dfee;color:var(--ink);border-radius:14px;padding:8px 14px;font-weight:700;z-index:11;pointer-events:none;text-align:center;box-shadow:0 4px 0 #0004}
+#toast{position:fixed;top:26%;left:50%;transform:translate(-50%,-50%);width:min(640px,86vw);font-family:Lalezar,sans-serif;font-size:clamp(22px,3.6vw,34px);color:var(--gold);text-shadow:0 3px 0 #5a2a08,0 0 20px #000a;z-index:12;pointer-events:none;text-align:center;transition:opacity .4s}
+
+/* touch pads */
+#pad{position:fixed;inset:auto 0 0 0;height:0;z-index:10}
+.tb{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));width:clamp(62px,9vw,84px);height:clamp(62px,9vw,84px);border-radius:50%;background:#fff4df30;border:3px solid #fff4df88;display:flex;align-items:center;justify-content:center;touch-action:none;color:#fff;font-weight:800;font-size:14px;backdrop-filter:blur(2px)}
+.tb.on{background:#f6c35a88}
+.tb svg{width:46%;height:46%;fill:#fff}
+#bL{left:max(14px,env(safe-area-inset-left))}
+#bR{left:calc(max(14px,env(safe-area-inset-left)) + clamp(72px,10.5vw,98px))}
+#bJ{right:max(14px,env(safe-area-inset-right));width:clamp(76px,11vw,100px);height:clamp(76px,11vw,100px)}
+#bA{right:calc(max(14px,env(safe-area-inset-right)) + clamp(86px,12.5vw,114px))}
+#bS{right:max(14px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + clamp(86px,12.5vw,112px));width:56px;height:56px;padding:0;overflow:hidden}
+#bS img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+
+/* dialogue */
+#dlg{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,94vw);display:flex;gap:14px;align-items:center;background:#fff4df;color:var(--ink);border:4px solid #24160c;border-radius:18px;padding:12px 16px;z-index:30;box-shadow:0 6px 0 #0006}
+#dlg img{width:clamp(64px,11vw,96px);height:clamp(64px,11vw,96px);border-radius:50%;object-fit:cover;border:4px solid var(--orange);flex:none}
+#dlg .nm{font-family:Lalezar,sans-serif;font-size:22px;color:#b4520f}
+#dlg .tx{font-size:clamp(16px,2.4vw,19px);font-weight:700}
+#dlg .more{font-size:13px;color:#8a6a48}
+#rot{position:fixed;inset:0;z-index:40;background:var(--wood);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+@media (orientation:portrait) and (max-width:700px){body.playing #rot{display:flex}}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hide">
+  <div class="hgrp">
+    <button id="bPause" aria-label="قائمة">II</button>
+    <div class="chip" id="hName"></div>
+    <div class="chip" id="hNet"></div>
+  </div>
+  <div class="hgrp">
+    <div class="chip" id="hKeys"><span class="key"></span><span id="hKeyN">0</span></div>
+    <div class="chip" id="hLeaves"></div>
+  </div>
+</div>
+<div id="hint" class="hide"></div>
+<div id="toast"></div>
+
+<div id="pad" class="hide">
+  <div class="tb" id="bL" aria-label="يسار"><svg viewBox="0 0 10 10"><path d="M7 1 2 5l5 4z"/></svg></div>
+  <div class="tb" id="bR" aria-label="يمين"><svg viewBox="0 0 10 10"><path d="m3 1 5 4-5 4z"/></svg></div>
+  <div class="tb" id="bA" aria-label="قوة">قوة</div>
+  <div class="tb" id="bJ" aria-label="قفز"><svg viewBox="0 0 10 10"><path d="M5 1 9 7H1z"/></svg></div>
+  <div class="tb" id="bS" aria-label="بدّل الشخصية"><img id="bSimg" alt=""></div>
+</div>
+
+<div id="dlg" class="hide"><img id="dImg" alt=""><div><div class="nm" id="dName"></div><div class="tx" id="dText"></div><div class="more">اضغط للمتابعة</div></div></div>
+
+<!-- main menu -->
+<div class="screen" id="sMenu">
+  <div class="board">
+    <h1 class="title">يوسف ومليكة</h1>
+    <div class="sub">رحلة الخريف — مغامرة لشخصين</div>
+    <div class="duo"><img class="pic" src="yousif.jpg" alt="يوسف"><img class="pic" src="malika.jpg" alt="مليكة"></div>
+    <div class="btns">
+      <button class="btn" id="mOnline">العب أونلاين معاً</button>
+      <button class="btn alt" id="mSolo">العب وحدك</button>
+    </div>
+    <div class="note">أدر الهاتف بالعرض. في اللعب الفردي بدّل بين يوسف ومليكة بالزر الدائري.</div>
+  </div>
+</div>
+
+<!-- online -->
+<div class="screen hide" id="sOnline">
+  <div class="board">
+    <h2 class="title" style="font-size:40px">اللعب أونلاين</h2>
+    <div class="sub">من ستكون؟</div>
+    <div class="whos">
+      <button class="who" data-c="y"><img src="yousif.jpg" alt="">يوسف</button>
+      <button class="who" data-c="m"><img src="malika.jpg" alt="">مليكة</button>
+    </div>
+    <div class="btns"><button class="btn" id="oHost">أنشئ غرفة</button></div>
+    <div id="oCodeBox" class="hide"><div class="note">أرسل هذا الرمز لرفيقك:</div><div class="code" id="oCode"></div></div>
+    <div class="note">أو ادخل رمز غرفة رفيقك:</div>
+    <div class="btns" style="align-items:center"><input class="in" id="oIn" maxlength="4" inputmode="text" autocomplete="off" placeholder="ABCD"><button class="btn alt" id="oJoin">انضم</button></div>
+    <div class="status" id="oStatus"></div>
+    <div class="btns"><button class="btn ghost" id="oBack">رجوع</button></div>
+  </div>
+</div>
+
+<!-- level select -->
+<div class="screen hide" id="sLevels">
+  <div class="board">
+    <h2 class="title" style="font-size:40px">المراحل</h2>
+    <div class="sub" id="lSub"></div>
+    <div class="worlds" id="lList"></div>
+    <div class="btns"><button class="btn ghost" id="lBack">القائمة الرئيسية</button></div>
+  </div>
+</div>
+
+<!-- pause -->
+<div class="screen hide" id="sPause">
+  <div class="board">
+    <h2 class="title" style="font-size:40px">استراحة</h2>
+    <div class="sub" id="pMission"></div>
+    <div class="btns" style="margin-top:16px">
+      <button class="btn" id="pResume">تابع</button>
+      <button class="btn alt" id="pRestart">أعد المرحلة</button>
+      <button class="btn alt" id="pLevels">المراحل</button>
+      <button class="btn alt" id="pSound">الصوت: يعمل</button>
+    </div>
+  </div>
+</div>
+
+<!-- win -->
+<div class="screen hide" id="sWin">
+  <div class="board">
+    <h2 class="title" style="font-size:44px" id="wTitle">أحسنتما!</h2>
+    <div class="sub" id="wText"></div>
+    <div class="duo" id="wLeaves"></div>
+    <div class="btns"><button class="btn" id="wNext">المرحلة التالية</button><button class="btn alt" id="wLevels">المراحل</button></div>
+    <div class="status" id="wWait"></div>
+  </div>
+</div>
+
+<div id="rot"><h2 class="title" style="font-size:36px">أدر الهاتف</h2><div>اللعبة تعمل بالعرض</div></div>
+
+<script src="levels.js"></script>
+<script async src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
